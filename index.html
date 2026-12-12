@@ -175,6 +175,63 @@
       .map-head { flex-direction: column; align-items: stretch; }
       #ex-map { height: 320px; }
     }
+
+    /* Design round 2: spacing scale, cards, navigation and chart finish. */
+    :root {
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+      --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem; --measure: 68ch;
+    }
+    [hidden] { display: none !important; }
+    p, li, .lede { max-width: var(--measure); }
+    h2 { margin: 0 0 var(--space-5); }
+    h3 { margin: var(--space-6) 0 var(--space-3); }
+    section.card {
+      background: var(--bg); border: 1px solid var(--grid); border-radius: 8px;
+      padding: var(--space-6); margin: var(--space-7) 0 0;
+    }
+    section.card > h2 { margin-top: 0; }
+    section.card > .answer { margin-top: 0; }
+    table { margin-top: var(--space-5); }
+    .table-wrap { margin-top: var(--space-5); }
+    figure { margin: var(--space-5) 0 0; display: flex; flex-direction: column; }
+    figure > figcaption { order: -1; font-size: 1rem; font-weight: 600; line-height: 1.45; margin: 0 0 var(--space-3); }
+    figure svg .grid { stroke: var(--grid); stroke-width: 1; }
+    figure svg .tick { fill: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+    figure svg .axis-title { fill: var(--text); font-size: 13px; font-weight: 600; }
+    .tiles { gap: var(--space-4); margin: var(--space-5) 0; }
+    .tile { padding: var(--space-4) var(--space-5); border-radius: 6px; }
+    .tile dt { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
+    .tile dd { font-size: 2.1rem; font-weight: 700; line-height: 1.15; margin-top: var(--space-2); }
+
+    /* Table of contents: sticky on desktop; a collapsed button on phones. */
+    .toc { margin: var(--space-5) 0 0; }
+    .toc-toggle { display: none; }
+    .toc ul {
+      list-style: none; margin: 0; padding: var(--space-3) 0;
+      display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3);
+    }
+    .toc a {
+      display: inline-block; padding: var(--space-1) var(--space-2); border-radius: 4px;
+      color: var(--text); font-weight: 600; font-size: 0.98rem; text-decoration: none; border: 1px solid transparent;
+    }
+    .toc a:hover { background: var(--accent); color: var(--on-accent); }
+    @media (min-width: 40.01rem) {
+      .toc { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--grid); }
+    }
+    @media (max-width: 40rem) {
+      section.card { padding: var(--space-4); margin-top: var(--space-6); }
+      .toc-toggle { display: inline-flex; margin-top: var(--space-3); }
+      .toc ul { display: none; }
+      .toc.open ul { display: flex; }
+    }
+
+    /* Map tooltips use the site's font and colours. */
+    .leaflet-tooltip {
+      font-family: var(--font-text); font-size: 0.95rem; color: var(--text); background: var(--bg);
+      border: 1px solid var(--control-border); border-radius: 4px; box-shadow: none; padding: var(--space-1) var(--space-2);
+    }
+    .leaflet-tooltip-top::before, .leaflet-tooltip-bottom::before,
+    .leaflet-tooltip-left::before, .leaflet-tooltip-right::before { display: none; }
   </style>
 </head>
 <body>
@@ -183,10 +240,29 @@
       <h1>College-Town Home Sales</h1>
       <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">Dark mode</button>
     </div>
+    <p class="lede">This site answers ten questions about home sales in a set of college-town cities and campus areas: which city has the highest median price, how prices and time on the market compare across campus areas, how the price rule changes the answers, and what you find when you filter the sales yourself.</p>
     <p class="lede" id="intro"></p>
+    <nav class="toc" aria-label="Sections">
+      <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="toc-list">Jump to a section</button>
+      <ul id="toc-list">
+        <li><a href="#q1">Q1</a></li>
+        <li><a href="#q2">Q2</a></li>
+        <li><a href="#q3">Q3</a></li>
+        <li><a href="#q4">Q4</a></li>
+        <li><a href="#q5">Q5</a></li>
+        <li><a href="#q6">Q6</a></li>
+        <li><a href="#q7">Q7</a></li>
+        <li><a href="#q8">Q8</a></li>
+        <li><a href="#q9">Q9</a></li>
+        <li><a href="#q10">Q10</a></li>
+        <li><a href="#explore">Explore</a></li>
+        <li><a href="#insights">Insights</a></li>
+        <li><a href="#method">Data and methods</a></li>
+      </ul>
+    </nav>
     <p id="status">Loading data…</p>
 
-    <section id="q1" aria-labelledby="q1-title" hidden>
+    <section id="q1" class="card" aria-labelledby="q1-title" hidden>
       <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
       <p class="answer" id="q1-answer"></p>
       <p>
@@ -209,7 +285,7 @@
       </table>
     </section>
 
-    <section id="q2" aria-labelledby="q2-title" hidden>
+    <section id="q2" class="card" aria-labelledby="q2-title" hidden>
       <h2 id="q2-title">Q2. Using all rows, which city’s mean sale price is furthest above its median?</h2>
       <p class="answer" id="q2-answer"></p>
       <p id="q2-explain"></p>
@@ -234,7 +310,7 @@
       </table>
     </section>
 
-    <section id="q3" aria-labelledby="q3-title" hidden>
+    <section id="q3" class="card" aria-labelledby="q3-title" hidden>
       <h2 id="q3-title">Q3. Which cities change rank by mean sale price when the price rule is applied?</h2>
       <p class="answer" id="q3-answer"></p>
       <p>
@@ -261,7 +337,7 @@
       </table>
     </section>
 
-    <section id="q4" aria-labelledby="q4-title" hidden>
+    <section id="q4" class="card" aria-labelledby="q4-title" hidden>
       <h2 id="q4-title">Q4. How did the median sale price change from 2024 to 2025 in each campus area?</h2>
       <p class="answer" id="q4-answer"></p>
       <p id="q4-detail"></p>
@@ -289,7 +365,7 @@
       </table>
     </section>
 
-    <section id="q5" aria-labelledby="q5-title" hidden>
+    <section id="q5" class="card" aria-labelledby="q5-title" hidden>
       <h2 id="q5-title">Q5. What is the median days on market in each campus area?</h2>
       <p class="answer" id="q5-answer"></p>
       <p id="q5-detail"></p>
@@ -314,7 +390,7 @@
       </table>
     </section>
 
-    <section id="q6" aria-labelledby="q6-title" hidden>
+    <section id="q6" class="card" aria-labelledby="q6-title" hidden>
       <h2 id="q6-title">Q6. What is the total annual property tax as a percent of the total sale price in each campus area?</h2>
       <p class="answer" id="q6-answer"></p>
       <p>
@@ -341,7 +417,7 @@
       </table>
     </section>
 
-    <section id="q7" aria-labelledby="q7-title" hidden>
+    <section id="q7" class="card" aria-labelledby="q7-title" hidden>
       <h2 id="q7-title">Q7. For a selected number of bedrooms, which city has the lowest median sale price?</h2>
       <div class="controls">
         <div>
@@ -368,7 +444,7 @@
       </table>
     </section>
 
-    <section id="q8" aria-labelledby="q8-title" hidden>
+    <section id="q8" class="card" aria-labelledby="q8-title" hidden>
       <h2 id="q8-title">Q8. For a selected price range, which city has the shortest median days on market?</h2>
       <div class="controls">
         <div>
@@ -403,7 +479,7 @@
       </table>
     </section>
 
-    <section id="q9" aria-labelledby="q9-title" hidden>
+    <section id="q9" class="card" aria-labelledby="q9-title" hidden>
       <h2 id="q9-title">Q9. For a selected city and year, how many sales were recorded in each month?</h2>
       <div class="controls">
         <div>
@@ -433,7 +509,7 @@
       </table>
     </section>
 
-    <section id="q10" aria-labelledby="q10-title" hidden>
+    <section id="q10" class="card" aria-labelledby="q10-title" hidden>
       <h2 id="q10-title">Q10. For a selected campus area, budget and bedroom minimum, what is the median distance to campus?</h2>
       <div class="controls">
         <div>
@@ -471,7 +547,7 @@
       </table>
     </section>
 
-    <section id="explore" aria-labelledby="explore-title" hidden>
+    <section id="explore" class="card" aria-labelledby="explore-title" hidden>
       <h2 id="explore-title">Explore the sales</h2>
       <p>
         Filters here change only this section. Every number in it uses valid prices only:
@@ -605,7 +681,7 @@
       </table>
     </section>
 
-    <section id="insights" aria-labelledby="insights-title" hidden>
+    <section id="insights" class="card" aria-labelledby="insights-title" hidden>
       <h2 id="insights-title">Insights</h2>
       <h3 id="p1-title">P1. Some sale prices are impossible, and the price rule changes the answers</h3>
       <p id="p1-a"></p>
@@ -631,7 +707,7 @@
       <p>Content to come.</p>
     </section>
 
-    <section id="method" aria-labelledby="method-title" hidden>
+    <section id="method" class="card" aria-labelledby="method-title" hidden>
       <h2 id="method-title">Data and methods</h2>
       <h3>Source</h3>
       <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
@@ -676,6 +752,13 @@
       applyTheme(next);
     });
     systemDark.addEventListener("change", () => { if (!savedTheme()) applyTheme(systemDark.matches ? "dark" : "light"); });
+
+    // Phones start with the section list collapsed; the button opens it.
+    const tocToggle = document.getElementById("toc-toggle");
+    tocToggle.addEventListener("click", () => {
+      const open = document.getElementById("toc-list").parentNode.classList.toggle("open");
+      tocToggle.setAttribute("aria-expanded", String(open));
+    });
 
     // Each table scrolls inside its own box on narrow screens.
     document.querySelectorAll("table").forEach(t => {
@@ -767,6 +850,22 @@
     // Charts are drawn at the real width of their box, so their text keeps its size on phones.
     const CHAR_PX = 7.8;   // rough width of one 14px character
     const LINE_H = 16;     // spacing of wrapped label lines
+    const signedDollars = x => (x > 0 ? "+" : x < 0 ? "−" : "") + money(Math.abs(x));
+    // Axis titles and number formats for each chart, by chart id. Units are in the titles.
+    const AXIS = {
+      "q1-chart": { axis: "Median sale price (US dollars)", fmt: money },
+      "q2-chart": { axis: "Gap above median (percent of median)", fmt: pct },
+      "q3-chart": { note: "Rank: 1 is the highest mean" },
+      "q4-chart": { axis: "Change, 2024 to 2025 (percent)", fmt: signedPct },
+      "q5-chart": { axis: "Median days on market (days)", fmt: oneDec },
+      "q6-chart": { axis: "Tax, percent of sale price", fmt: pct },
+      "q7-chart": { axis: "Median sale price (US dollars)", fmt: money },
+      "q8-chart": { axis: "Median days on market (days)", fmt: oneDec },
+      "q9-chart": { axisY: "Sales (count)", axisX: "Month of sale", fmt: n => fmtInt.format(n) },
+      "q10-chart": { axisY: "Sales (count)", axisX: "Distance to campus (miles)" },
+      "p1-chart": { axis: "Change in mean sale price (US dollars)", fmt: signedDollars }
+    };
+    const chartConfig = (svg, opt) => ({ ...(AXIS[svg.id] || {}), ...opt });
     const chartObserver = new ResizeObserver(entries => {
       for (const e of entries) {
         const svg = e.target.querySelector("svg");
@@ -802,6 +901,35 @@
         x, y: y + (i - (lines.length - 1) / 2) * LINE_H, "text-anchor": anchor, "dominant-baseline": "central"
       }, t)));
     }
+    // "Nice" tick values between lo and hi, about `count` of them.
+    function niceTicks(lo, hi, count) {
+      const span = hi - lo;
+      if (!(span > 0)) return [lo];
+      const mag = Math.pow(10, Math.floor(Math.log10(span / count)));
+      const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || mag * 10;
+      const ticks = [];
+      for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + 1e-9; k++) ticks.push(Number((k * step).toFixed(10)));
+      return ticks;
+    }
+    // Gridlines, tick labels and an axis title for a horizontal value axis.
+    function valueAxis(svg, o) {
+      const { ticks, xOf, top, bottom, labelY, titleY, title, fmt, W } = o;
+      ticks.forEach((t, i) => {
+        const x = xOf(t);
+        const anchor = i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle";
+        svg.append(
+          svgEl("line", { class: "grid", x1: x, y1: top, x2: x, y2: bottom }),
+          svgEl("text", { class: "tick", x, y: labelY, "text-anchor": anchor }, fmt(t))
+        );
+      });
+      if (title) {
+        // Centre the title on the plot, but keep its estimated width inside the chart.
+        const half = title.length * 3.8;
+        const mid = (xOf(ticks[0]) + xOf(ticks[ticks.length - 1])) / 2;
+        const x = Math.min(Math.max(mid, half + 2), W - half - 2);
+        svg.append(svgEl("text", { class: "axis-title", x, y: titleY, "text-anchor": "middle" }, title));
+      }
+    }
 
     // Vertical positions of rows for bars and dots. On narrow screens each label sits above its row.
     function rowLayout(labels, narrow, TOP = 6) {
@@ -826,19 +954,25 @@
     function drawBars(svg, items, opt = {}) {
       svg.__redraw = () => drawBars(svg, items, opt);
       chartObserver.observe(svg.parentElement);
+      const cfg = chartConfig(svg, opt);
       const W = widthOf(svg, opt.W || 760);
       const narrow = W < 520;
       const LEFT = narrow ? 0 : Math.min(opt.left || 170, Math.round(W * 0.42));
       const RIGHT = narrow ? 100 : 120;
       const plot = W - LEFT - RIGHT;
       const labels = items.map(d => wrapLines(d.label, Math.floor((narrow ? W : LEFT - 14) / CHAR_PX)));
-      const { H, rows } = rowLayout(labels, narrow);
+      const { H: H0, rows } = rowLayout(labels, narrow);
       const vals = items.map(d => d.value);
       let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
       if (lo < 0) lo -= (hi - lo) * 0.18;
       const x = v => LEFT + (v - lo) / (hi - lo) * plot;
       const x0 = x(0);
+      const H = H0 + 46;
       setupSvg(svg, W, H);
+      valueAxis(svg, {
+        ticks: niceTicks(lo, hi, narrow ? 2 : 4), xOf: x, top: 0, bottom: H0 - 4,
+        labelY: H0 + 16, titleY: H0 + 38, title: cfg.axis, fmt: cfg.fmt || String, W
+      });
       items.forEach((d, i) => {
         const r = rows[i];
         const xa = x(d.value);
@@ -847,23 +981,22 @@
         else addLabel(svg, labels[i], LEFT - 10, r.labelY, "end");
         svg.append(svgEl("rect", { class: cls, x: Math.min(x0, xa), y: r.barY, width: Math.max(Math.abs(xa - x0), 1), height: r.barH }));
         const mid = r.barY + r.barH / 2;
-        // Negative values: the label goes to the right of zero on narrow screens, where no bar is drawn.
+        // Negative values: the label goes to the right of zero, where no bar is drawn, so it never meets the city names.
         const valueAt = d.value >= 0
           ? { x: xa + 8, "dominant-baseline": "central" }
-          : narrow
-            ? { x: x0 + 8, "dominant-baseline": "central" }
-            : { x: xa - 8, "text-anchor": "end", "dominant-baseline": "central" };
+          : { x: x0 + 8, "dominant-baseline": "central" };
         svg.append(svgEl("text", { ...valueAt, y: mid }, d.text));
         // On narrow screens the zero line is drawn beside each bar, so it never crosses a label.
         if (lo < 0 && narrow) svg.append(svgEl("line", { class: "axis", x1: x0, y1: r.barY - 2, x2: x0, y2: r.barY + r.barH + 2 }));
       });
-      if (lo < 0 && !narrow) svg.append(svgEl("line", { class: "axis", x1: x0, y1: 0, x2: x0, y2: H }));
+      if (lo < 0 && !narrow) svg.append(svgEl("line", { class: "axis", x1: x0, y1: 0, x2: x0, y2: H0 - 4 }));
     }
 
     // Dot plot (lollipop): a stick from zero to each value, ending in a dot.
     function drawDots(svg, items, opt = {}) {
       svg.__redraw = () => drawDots(svg, items, opt);
       chartObserver.observe(svg.parentElement);
+      const cfg = chartConfig(svg, opt);
       const W = widthOf(svg, opt.W || 920);
       const narrow = W < 520;
       const LEFT = narrow ? 0 : Math.min(opt.left || 360, Math.round(W * 0.42));
@@ -872,8 +1005,13 @@
       const max = Math.max(...items.map(d => d.value));
       const x = v => LEFT + v / max * plot;
       const labels = items.map(d => wrapLines(d.label, Math.floor((narrow ? W : LEFT - 14) / CHAR_PX)));
-      const { H, rows } = rowLayout(labels, narrow);
+      const { H: H0, rows } = rowLayout(labels, narrow);
+      const H = H0 + 46;
       setupSvg(svg, W, H);
+      valueAxis(svg, {
+        ticks: niceTicks(0, max, narrow ? 2 : 4), xOf: x, top: 0, bottom: H0 - 4,
+        labelY: H0 + 16, titleY: H0 + 38, title: cfg.axis, fmt: cfg.fmt || String, W
+      });
       items.forEach((d, i) => {
         const r = rows[i];
         const y = r.barY + r.barH / 2;
@@ -893,6 +1031,7 @@
     function drawSlope(svg, items) {
       svg.__redraw = () => drawSlope(svg, items);
       chartObserver.observe(svg.parentElement);
+      const cfg = chartConfig(svg, {});
       const W = widthOf(svg, 760);
       const narrow = W < 520;
       const side = narrow ? Math.round(W * 0.36) : 250;
@@ -901,12 +1040,13 @@
       const rightLines = items.map(d => wrapLines(d.to + "  " + d.label, Math.floor((side - 26) / CHAR_PX)));
       const ROW = rowHeight(leftLines.concat(rightLines)), TOP = 44;
       const n = items.length;
-      const H = TOP + n * ROW + 12;
+      const H = TOP + n * ROW + 40;
       const yOf = rank => TOP + (rank - 1) * ROW + ROW / 2;
       setupSvg(svg, W, H);
       svg.append(
-        svgEl("text", { x: XL, y: 22, "text-anchor": "middle" }, "Rank, all rows"),
-        svgEl("text", { x: XR, y: 22, "text-anchor": "middle" }, "Rank, valid prices only")
+        svgEl("text", { class: "axis-title", x: XL, y: 22, "text-anchor": "middle" }, narrow ? "All rows" : "Rank, all rows"),
+        svgEl("text", { class: "axis-title", x: XR, y: 22, "text-anchor": "middle" }, narrow ? "Valid prices" : "Rank, valid prices only"),
+        svgEl("text", { class: "tick", x: W / 2, y: H - 10, "text-anchor": "middle" }, cfg.note)
       );
       items.forEach((d, i) => {
         const y1 = yOf(d.from), y2 = yOf(d.to);
@@ -947,38 +1087,52 @@
     function drawColumns(svg, items) {
       svg.__redraw = () => drawColumns(svg, items);
       chartObserver.observe(svg.parentElement);
+      const cfg = chartConfig(svg, {});
       const W = widthOf(svg, 760);
-      const LEFT = 44, RIGHT = 16, TOP = 30, BOT = 44, H = 300;
+      const LEFT = 56, RIGHT = 16, TOP = 44, BOT = 60, H = 330;
       const plotW = W - LEFT - RIGHT, plotH = H - TOP - BOT;
       const band = plotW / items.length;
-      const short = band < 56;   // month names become three letters on narrow screens
+      const monthLabel = m => band < 34 ? m.slice(0, 1) : band < 56 ? m.slice(0, 3) : m;   // shorter names on narrow screens
       const maxV = Math.max(1, ...items.map(d => d.value));
+      const yOf = v => TOP + plotH - v / maxV * plotH;
       setupSvg(svg, W, H);
+      niceTicks(0, maxV, 4).forEach(t => svg.append(
+        svgEl("line", { class: "grid", x1: LEFT, y1: yOf(t), x2: LEFT + plotW, y2: yOf(t) }),
+        svgEl("text", { class: "tick", x: LEFT - 8, y: yOf(t), "text-anchor": "end", "dominant-baseline": "central" }, fmtInt.format(t))
+      ));
+      svg.append(svgEl("text", { class: "axis-title", x: LEFT, y: 18 }, cfg.axisY));
       items.forEach((d, i) => {
         const x = LEFT + i * band;
-        const h = d.value / maxV * plotH;
-        const y = TOP + plotH - h;
+        const y = yOf(d.value);
+        const h = TOP + plotH - y;
         svg.append(
           svgEl("rect", { class: "bar" + (d.highlight ? " hl" : " quiet"), x: x + band * 0.15, y, width: band * 0.7, height: h }),
-          svgEl("text", { x: x + band / 2, y: y - 6, "text-anchor": "middle" }, String(d.value)),
-          svgEl("text", { x: x + band / 2, y: TOP + plotH + 20, "text-anchor": "middle" }, short ? d.label.slice(0, 3) : d.label)
+          svgEl("text", { x: x + band / 2, y: y - 6, "text-anchor": "middle" }, fmtInt.format(d.value)),
+          svgEl("text", { x: x + band / 2, y: TOP + plotH + 20, "text-anchor": "middle" }, monthLabel(d.label))
         );
       });
       svg.append(svgEl("line", { class: "axis", x1: LEFT, y1: TOP + plotH, x2: LEFT + plotW, y2: TOP + plotH }));
+      svg.append(svgEl("text", { class: "axis-title", x: LEFT + plotW / 2, y: H - 10, "text-anchor": "middle" }, cfg.axisX));
     }
 
     // Histogram of counts per bin, with a marker at the median.
     function drawHistogram(svg, counts, binW, med) {
       svg.__redraw = () => drawHistogram(svg, counts, binW, med);
       chartObserver.observe(svg.parentElement);
+      const cfg = chartConfig(svg, {});
       const W = widthOf(svg, 760), narrow = W < 520;
-      const LEFT = 44, RIGHT = 24, TOP = 40, BOT = 48, H = 320;
+      const LEFT = 56, RIGHT = 24, TOP = 56, BOT = 60, H = 340;
       const plotW = W - LEFT - RIGHT, plotH = H - TOP - BOT;
       const maxX = counts.length * binW;
       const maxC = Math.max(1, ...counts);
       const x = v => LEFT + v / maxX * plotW;
       const y = c => TOP + plotH - c / maxC * plotH;
       setupSvg(svg, W, H);
+      niceTicks(0, maxC, 4).forEach(t => svg.append(
+        svgEl("line", { class: "grid", x1: LEFT, y1: y(t), x2: LEFT + plotW, y2: y(t) }),
+        svgEl("text", { class: "tick", x: LEFT - 8, y: y(t), "text-anchor": "end", "dominant-baseline": "central" }, fmtInt.format(t))
+      ));
+      svg.append(svgEl("text", { class: "axis-title", x: LEFT, y: 18 }, cfg.axisY));
       counts.forEach((c, i) => {
         if (c === 0) return;
         const x0 = x(i * binW), x1 = x((i + 1) * binW);
@@ -988,12 +1142,10 @@
       for (let k = 0; k <= maxX; k++) {
         svg.append(svgEl("line", { class: "axis", x1: x(k), y1: TOP + plotH, x2: x(k), y2: TOP + plotH + 5 }));
         if (!narrow || k % 2 === 0) {
-          svg.append(svgEl("text", { x: x(k), y: TOP + plotH + 20, "text-anchor": "middle" }, String(k)));
+          svg.append(svgEl("text", { class: "tick", x: x(k), y: TOP + plotH + 20, "text-anchor": "middle" }, String(k)));
         }
       }
-      svg.append(svgEl("text", { x: LEFT + plotW / 2, y: H - 6, "text-anchor": "middle" }, "Miles to campus"));
-      svg.append(svgEl("text", { x: LEFT - 6, y: TOP + 4, "text-anchor": "end" }, String(maxC)));
-      svg.append(svgEl("text", { x: LEFT - 6, y: TOP + plotH, "text-anchor": "end" }, "0"));
+      svg.append(svgEl("text", { class: "axis-title", x: LEFT + plotW / 2, y: H - 10, "text-anchor": "middle" }, cfg.axisX));
       const mx = x(med);
       const right = mx > LEFT + plotW * 0.7;
       svg.append(
