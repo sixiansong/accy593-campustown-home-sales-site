@@ -8,7 +8,7 @@
   <style>
     :root { color-scheme: light dark; }
     body {
-      max-width: 56rem;
+      max-width: 58rem;
       margin: 0 auto;
       padding: 3rem 1rem;
       font-family: system-ui, sans-serif;
@@ -29,8 +29,16 @@
     figcaption { font-size: 0.9rem; margin-top: 0.5rem; }
     svg { display: block; width: 100%; height: auto; }
     svg text { fill: CanvasText; font-size: 14px; font-variant-numeric: tabular-nums; }
+    svg .axis { stroke: CanvasText; stroke-width: 1; }
     svg .bar { fill: #4a6fa5; }
     svg .bar.hl { fill: #c2410c; }
+    svg .bar.neg { fill: #2f7d6d; }
+    svg .stick { stroke: #4a6fa5; stroke-width: 2; }
+    svg .stick.hl { stroke: #c2410c; }
+    svg .dot { fill: #4a6fa5; }
+    svg .dot.hl { fill: #c2410c; }
+    svg .slope { stroke: #4a6fa5; stroke-width: 2; fill: none; }
+    svg .slope.hl { stroke: #c2410c; stroke-width: 3; }
     #status { margin-top: 1.5rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; }
   </style>
@@ -89,14 +97,122 @@
       </table>
     </section>
 
+    <section id="q3" aria-labelledby="q3-title" hidden>
+      <h2 id="q3-title">Q3. Which cities change rank by mean sale price when the price rule is applied?</h2>
+      <p class="answer" id="q3-answer"></p>
+      <p>
+        Each city is ranked twice by mean sale price, rank 1 being the highest: once using all rows, and once
+        using only sales from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        Ties would share a rank.
+      </p>
+      <figure>
+        <svg id="q3-chart" role="img" aria-labelledby="q3-chart-title"></svg>
+        <figcaption id="q3-chart-title">Slope chart of each city’s rank on the two lists. Cities that change rank are highlighted.</figcaption>
+      </figure>
+      <table id="q3-table">
+        <thead>
+          <tr>
+            <th scope="col">City</th>
+            <th scope="col" class="num">Rank, all rows</th>
+            <th scope="col" class="num">Mean, all rows</th>
+            <th scope="col" class="num">Rank, valid prices</th>
+            <th scope="col" class="num">Mean, valid prices</th>
+            <th scope="col" class="num">Change</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="q4" aria-labelledby="q4-title" hidden>
+      <h2 id="q4-title">Q4. How did the median sale price change from 2024 to 2025 in each campus area?</h2>
+      <p class="answer" id="q4-answer"></p>
+      <p id="q4-detail"></p>
+      <p>
+        Q4 uses valid prices only, from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        The year is taken from <code>sale_date</code>. The percent change is (2025 median minus 2024 median)
+        divided by the 2024 median. Campus areas are the <code>university</code> column.
+      </p>
+      <figure>
+        <svg id="q4-chart" role="img" aria-labelledby="q4-chart-title"></svg>
+        <figcaption id="q4-chart-title">Percent change in the median sale price, 2024 to 2025, for every campus area. Increases are to the right of the zero line, decreases to the left.</figcaption>
+      </figure>
+      <table id="q4-table">
+        <thead>
+          <tr>
+            <th scope="col">Campus area</th>
+            <th scope="col" class="num">Sales in 2024</th>
+            <th scope="col" class="num">Median, 2024</th>
+            <th scope="col" class="num">Sales in 2025</th>
+            <th scope="col" class="num">Median, 2025</th>
+            <th scope="col" class="num">Change</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="q5" aria-labelledby="q5-title" hidden>
+      <h2 id="q5-title">Q5. What is the median days on market in each campus area?</h2>
+      <p class="answer" id="q5-answer"></p>
+      <p id="q5-detail"></p>
+      <p>
+        Days on market is <code>contract_date</code> minus <code>list_date</code>, in days. Only rows with both
+        dates are used, and a blank date is not treated as zero. Q5 uses valid prices only, from
+        <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+      </p>
+      <figure>
+        <svg id="q5-chart" role="img" aria-labelledby="q5-chart-title"></svg>
+        <figcaption id="q5-chart-title">Median days on market for every campus area. The slowest and the fastest are highlighted.</figcaption>
+      </figure>
+      <table id="q5-table">
+        <thead>
+          <tr>
+            <th scope="col">Campus area</th>
+            <th scope="col" class="num">Sales with both dates</th>
+            <th scope="col" class="num">Median days on market</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="q6" aria-labelledby="q6-title" hidden>
+      <h2 id="q6-title">Q6. What is the total annual property tax as a percent of the total sale price in each campus area?</h2>
+      <p class="answer" id="q6-answer"></p>
+      <p>
+        For each campus area, the total of <code>tax_annual_amount</code> is divided by the total of
+        <code>sale_price</code>. Only rows with a valid price (<span data-fill="min"></span> to
+        <span data-fill="max"></span>, inclusive) and a tax amount greater than 0 and less than 10% of the sale
+        price are used. Both totals use the same rows.
+      </p>
+      <figure>
+        <svg id="q6-chart" role="img" aria-labelledby="q6-chart-title"></svg>
+        <figcaption id="q6-chart-title">Total annual tax as a percent of total sale price, for every campus area. The highest is highlighted.</figcaption>
+      </figure>
+      <table id="q6-table">
+        <thead>
+          <tr>
+            <th scope="col">Campus area</th>
+            <th scope="col" class="num">Sales counted</th>
+            <th scope="col" class="num">Total annual tax</th>
+            <th scope="col" class="num">Total sale price</th>
+            <th scope="col" class="num">Tax as percent of price</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
     <section id="method" aria-labelledby="method-title" hidden>
       <h2 id="method-title">How the numbers are computed</h2>
       <ul>
-        <li>Every number on this page is computed in your browser from <code>data/college_town_home_sales.csv</code>.</li>
+        <li>Every number on this page is computed in your browser from <code>data/college_town_home_sales.csv</code>. Every question uses the full dataset. A price rule applies only to the questions that name it.</li>
         <li>Each sale is one row, keyed by <code>listing_id</code>. Rows are never removed because two sales share a street address.</li>
-        <li>A city is a city and state together, for example “Champaign, IL”.</li>
-        <li>The median is the middle sale price, or the average of the two middle prices when the count is even. The mean is the sum of the prices divided by the number of sales.</li>
-        <li>Prices are shown in whole dollars. Percents are shown with one decimal place.</li>
+        <li>A city is a city and state together, for example “Champaign, IL”. A campus area is the <code>university</code> column.</li>
+        <li>The median is the middle value, or the average of the two middle values when the count is even. The mean is the sum divided by the count.</li>
+        <li>When two or more cities or campus areas tie, all of them are reported.</li>
+        <li>Prices are shown in whole dollars. Percents, days and other measures are shown with one decimal place. Counts and ranks are whole numbers.</li>
       </ul>
     </section>
   </main>
@@ -140,6 +256,7 @@
       return rows;
     }
 
+    const asc = (a, b) => a - b;
     // Expects a sorted array of numbers.
     function median(sorted) {
       const n = sorted.length;
@@ -147,42 +264,126 @@
       return n % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
+    // Days between two YYYY-MM-DD dates, using UTC so time zones cannot shift a day.
+    function dayNumber(s) {
+      const [y, m, d] = s.split("-").map(Number);
+      return Date.UTC(y, m - 1, d) / 86400000;
+    }
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
     const fmtInt = new Intl.NumberFormat("en-US");
     const fmtDollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-    const money = x => fmtDollars.format(x);
-    const pct = x => (x * 100).toFixed(1) + "%";
+    const money = x => fmtDollars.format(Math.round(x));
+    const r1 = x => Number(x.toFixed(1));           // value as shown with one decimal
+    const oneDec = x => x.toFixed(1);
+    const pct = x => oneDec(r1(x)) + "%";
+    const signedPct = x => {
+      const v = r1(x);
+      return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+    };
     const setText = (id, text) => { document.getElementById(id).textContent = text; };
 
-    // Horizontal bar chart drawn as SVG. items: [{label, value, text, highlight}]
-    function drawBars(svg, items) {
-      const W = 760, LEFT = 170, RIGHT = 110, ROW = 26, TOP = 6;
-      const plot = W - LEFT - RIGHT;
-      const max = Math.max(...items.map(d => d.value));
-      const H = TOP * 2 + items.length * ROW;
-      const el = (name, attrs, text) => {
-        const node = document.createElementNS(SVG_NS, name);
-        for (const k in attrs) node.setAttribute(k, attrs[k]);
-        if (text !== undefined) node.textContent = text;
-        return node;
-      };
+    // "A", "A and B", "A, B, and C"
+    function joinNames(list) {
+      if (list.length <= 1) return list.join("");
+      if (list.length === 2) return list.join(" and ");
+      return list.slice(0, -1).join(", ") + ", and " + list[list.length - 1];
+    }
+
+    // Standard competition ranking: rank 1 is the highest value, ties share a rank.
+    function competitionRank(list, key) {
+      return list.map(s => 1 + list.filter(o => key(o) > key(s)).length);
+    }
+
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS(SVG_NS, name);
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    function setupSvg(svg, W, H) {
       svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       svg.replaceChildren();
+    }
+
+    // Horizontal bars. Values may be negative; zero is then drawn as an axis.
+    function drawBars(svg, items, opt = {}) {
+      const W = opt.W || 760, LEFT = opt.left || 170, RIGHT = 120, ROW = 26, TOP = 6;
+      const plot = W - LEFT - RIGHT;
+      const vals = items.map(d => d.value);
+      let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+      if (lo < 0) lo -= (hi - lo) * 0.18;
+      const x = v => LEFT + (v - lo) / (hi - lo) * plot;
+      const x0 = x(0);
+      const H = TOP * 2 + items.length * ROW;
+      setupSvg(svg, W, H);
       items.forEach((d, i) => {
         const y = TOP + i * ROW;
-        const w = (d.value / max) * plot;
+        const xa = x(d.value);
+        const cls = "bar" + (d.highlight ? " hl" : "") + (d.value < 0 ? " neg" : "");
         svg.append(
-          el("text", { x: LEFT - 10, y: y + ROW / 2, "text-anchor": "end", "dominant-baseline": "central" }, d.label),
-          el("rect", { class: d.highlight ? "bar hl" : "bar", x: LEFT, y: y + 4, width: w, height: ROW - 8 }),
-          el("text", { x: LEFT + w + 8, y: y + ROW / 2, "dominant-baseline": "central" }, d.text)
+          svgEl("text", { x: LEFT - 10, y: y + ROW / 2, "text-anchor": "end", "dominant-baseline": "central" }, d.label),
+          svgEl("rect", { class: cls, x: Math.min(x0, xa), y: y + 4, width: Math.max(Math.abs(xa - x0), 1), height: ROW - 8 })
+        );
+        const valueAt = d.value >= 0
+          ? { x: xa + 8, "dominant-baseline": "central" }
+          : { x: xa - 8, "text-anchor": "end", "dominant-baseline": "central" };
+        svg.append(svgEl("text", { ...valueAt, y: y + ROW / 2 }, d.text));
+      });
+      if (lo < 0) svg.append(svgEl("line", { class: "axis", x1: x0, y1: 0, x2: x0, y2: H }));
+    }
+
+    // Dot plot (lollipop): a stick from zero to each value, ending in a dot.
+    function drawDots(svg, items, opt = {}) {
+      const W = opt.W || 920, LEFT = opt.left || 360, RIGHT = 120, ROW = 30, TOP = 6;
+      const plot = W - LEFT - RIGHT;
+      const max = Math.max(...items.map(d => d.value));
+      const x = v => LEFT + v / max * plot;
+      const H = TOP * 2 + items.length * ROW;
+      setupSvg(svg, W, H);
+      items.forEach((d, i) => {
+        const y = TOP + i * ROW + ROW / 2;
+        const xa = x(d.value);
+        const hl = d.highlight ? " hl" : "";
+        svg.append(
+          svgEl("text", { x: LEFT - 10, y, "text-anchor": "end", "dominant-baseline": "central" }, d.label),
+          svgEl("line", { class: "stick" + hl, x1: LEFT, y1: y, x2: xa, y2: y }),
+          svgEl("circle", { class: "dot" + hl, cx: xa, cy: y, r: 6 }),
+          svgEl("text", { x: xa + 12, y, "dominant-baseline": "central" }, d.text)
         );
       });
     }
 
-    function fillTable(tbody, rows) {
+    // Slope chart: each city's rank on the two lists, joined by a line.
+    function drawSlope(svg, items) {
+      const W = 760, XL = 250, XR = 510, ROW = 26, TOP = 44;
+      const n = items.length;
+      const H = TOP + n * ROW + 12;
+      const yOf = rank => TOP + (rank - 1) * ROW + ROW / 2;
+      setupSvg(svg, W, H);
+      svg.append(
+        svgEl("text", { x: XL, y: 22, "text-anchor": "middle" }, "Rank, all rows"),
+        svgEl("text", { x: XR, y: 22, "text-anchor": "middle" }, "Rank, valid prices only")
+      );
+      items.forEach(d => {
+        const y1 = yOf(d.from), y2 = yOf(d.to);
+        const hl = d.highlight ? " hl" : "";
+        svg.append(
+          svgEl("line", { class: "slope" + hl, x1: XL, y1, x2: XR, y2 }),
+          svgEl("circle", { class: "dot" + hl, cx: XL, cy: y1, r: 4 }),
+          svgEl("circle", { class: "dot" + hl, cx: XR, cy: y2, r: 4 }),
+          svgEl("text", { x: XL - 12, y: y1, "text-anchor": "end", "dominant-baseline": "central" }, d.label + "  " + d.from),
+          svgEl("text", { x: XR + 12, y: y2, "dominant-baseline": "central" }, d.to + "  " + d.label)
+        );
+      });
+    }
+
+    // Fill a table body. The first row is bold when highlightFirst is set.
+    function fillTable(tbody, rows, highlightFirst = true) {
       tbody.replaceChildren();
       rows.forEach((cells, i) => {
         const tr = document.createElement("tr");
-        if (i === 0) tr.className = "top";
+        if (i === 0 && highlightFirst) tr.className = "top";
         cells.forEach((text, j) => {
           const td = document.createElement("td");
           if (j > 0) td.className = "num";
@@ -204,14 +405,22 @@
       .then(text => {
         const [header, ...body] = parseCSV(text);
         const col = name => header.indexOf(name);
-        const names = ["listing_id", "address_street", "city", "state", "beds", "living_area_sqft", "sale_price"];
+        const names = ["listing_id", "address_street", "city", "state", "beds", "living_area_sqft",
+                       "sale_price", "university", "sale_date", "list_date", "contract_date", "tax_annual_amount"];
         for (const n of names) if (col(n) < 0) throw new Error("Missing column " + n);
         const iAddr = col("address_street"), iCity = col("city"), iState = col("state");
         const iBeds = col("beds"), iSqft = col("living_area_sqft"), iPrice = col("sale_price");
+        const iUni = col("university"), iSale = col("sale_date"), iList = col("list_date");
+        const iContract = col("contract_date"), iTax = col("tax_annual_amount");
 
-        // Every row with a sale price is kept here; the price rule is applied only in Q1.
-        const groups = new Map();
+        const groups = new Map();     // city, state -> sales
+        const campus = new Map();     // university -> sums for Q4 to Q6
+        const campusOf = name => {
+          if (!campus.has(name)) campus.set(name, { name, y24: [], y25: [], days: [], taxSum: 0, priceSum: 0, taxN: 0 });
+          return campus.get(name);
+        };
         let rowCount = 0, missingPrice = 0;
+
         for (const r of body) {
           if (r.length < header.length) continue;
           const raw = r[iPrice].trim();
@@ -221,8 +430,22 @@
           const label = r[iCity] + ", " + r[iState];
           if (!groups.has(label)) groups.set(label, { label, sales: [] });
           groups.get(label).sales.push({ price, address: r[iAddr], beds: r[iBeds], sqft: r[iSqft] });
+
+          const c = campusOf(r[iUni]);
+          if (price < MIN_PRICE || price > MAX_PRICE) continue;   // Q4 to Q6 use valid prices only
+          const year = r[iSale].slice(0, 4);
+          if (year === "2024") c.y24.push(price);
+          else if (year === "2025") c.y25.push(price);
+          if (DATE_RE.test(r[iList]) && DATE_RE.test(r[iContract])) {
+            c.days.push(dayNumber(r[iContract]) - dayNumber(r[iList]));
+          }
+          const tax = r[iTax].trim() === "" ? NaN : Number(r[iTax]);
+          if (Number.isFinite(tax) && tax > 0 && tax < 0.1 * price) {
+            c.taxSum += tax; c.priceSum += price; c.taxN++;
+          }
         }
 
+        // City statistics: Q1 to Q3.
         const stats = [...groups.values()].map(g => {
           const sales = g.sales.slice().sort((a, b) => a.price - b.price);
           const prices = sales.map(s => s.price);
@@ -231,6 +454,7 @@
           const mean = sum / n;
           const med = median(prices);
           const valid = prices.filter(p => p >= MIN_PRICE && p <= MAX_PRICE);
+          const validSum = valid.reduce((a, b) => a + b, 0);
           const top = sales[n - 1];
           const second = sales[n - 2];
           // Gap with the single largest sale removed, to show how much one sale matters.
@@ -241,9 +465,10 @@
             n,
             mean,
             med,
-            gap: (mean - med) / med,
-            gapWithoutTop: (meanWithoutTop - medWithoutTop) / medWithoutTop,
+            gap: (mean - med) / med * 100,              // percent of the median
+            gapWithoutTop: (meanWithoutTop - medWithoutTop) / medWithoutTop * 100,
             validN: valid.length,
+            validMean: validSum / valid.length,
             validMed: median(valid),
             under: prices.filter(p => p < MIN_PRICE).length,
             over: prices.filter(p => p > MAX_PRICE).length,
@@ -261,12 +486,14 @@
           " cities and towns near 11 universities. Each row is one completed sale." +
           (missingPrice ? " " + fmtInt.format(missingPrice) + " rows with no sale price were skipped." : "");
 
-        // Q1: median of valid prices, highest first.
+        // Q1: median of valid prices, highest first. Ties are all reported.
         const q1 = stats.slice().sort((a, b) => b.validMed - a.validMed || a.label.localeCompare(b.label));
-        const t1 = q1[0];
-        setText("q1-answer",
-          t1.label + " has the highest median sale price: " + money(t1.validMed) +
-          ", from " + fmtInt.format(t1.validN) + " valid sales.");
+        const topMed = q1[0].validMed;
+        const top1 = q1.filter(s => s.validMed === topMed).map(s => s.label);
+        setText("q1-answer", top1.length === 1
+          ? top1[0] + " has the highest median sale price: " + money(topMed) +
+            ", from " + fmtInt.format(q1[0].validN) + " valid sales."
+          : joinNames(top1) + " tie for the highest median sale price, at " + money(topMed) + " each.");
         setText("q1-excluded",
           "Left out: " + fmtInt.format(totalUnder) + " sales under " + money(MIN_PRICE) + " and " +
           fmtInt.format(totalOver) + " over " + money(MAX_PRICE) + ", so " + fmtInt.format(totalValid) +
@@ -281,10 +508,11 @@
         // Q2: mean versus median over all rows, largest gap first.
         const q2 = stats.slice().sort((a, b) => b.gap - a.gap || a.label.localeCompare(b.label));
         const t2 = q2[0];
+        const top2 = q2.filter(s => r1(s.gap) === r1(t2.gap)).map(s => s.label);
         const otherHigh = t2.over - (t2.top.price > MAX_PRICE ? 1 : 0);
-        setText("q2-answer",
-          t2.label + " has the largest gap. Its mean sale price is " + money(Math.round(t2.mean)) +
-          " and its median is " + money(t2.med) + ", so the mean is " + pct(t2.gap) + " above the median.");
+        setText("q2-answer", (top2.length === 1 ? t2.label + " has the largest gap." : joinNames(top2) + " tie for the largest gap.") +
+          " Its mean sale price is " + money(t2.mean) + " and its median is " + money(t2.med) +
+          ", so the mean is " + pct(t2.gap) + " above the median.");
         setText("q2-explain",
           "The gap comes from the high end of its sales: " + fmtInt.format(t2.over) +
           " of them are above " + money(MAX_PRICE) + ", and the highest, " + money(t2.top.price) +
@@ -296,13 +524,101 @@
           label: s.label, value: s.gap, text: pct(s.gap), highlight: i === 0
         })));
         fillTable(document.querySelector("#q2-table tbody"), q2.map(s => [
-          s.label, fmtInt.format(s.n), money(Math.round(s.mean)), money(s.med), pct(s.gap)
+          s.label, fmtInt.format(s.n), money(s.mean), money(s.med), pct(s.gap)
+        ]));
+
+        // Q3: rank by mean with all rows, and by mean with valid prices only.
+        const rankAll = competitionRank(stats, s => s.mean);
+        const rankValid = competitionRank(stats, s => s.validMean);
+        const q3 = stats.map((s, i) => ({
+          label: s.label, ra: rankAll[i], rv: rankValid[i], mA: s.mean, mV: s.validMean
+        })).sort((a, b) => a.ra - b.ra || a.label.localeCompare(b.label));
+        const moved = q3.filter(s => s.ra !== s.rv)
+          .sort((a, b) => Math.abs(b.rv - b.ra) - Math.abs(a.rv - a.ra) || a.label.localeCompare(b.label));
+        const moveText = s => {
+          const k = Math.abs(s.rv - s.ra);
+          return s.label + " moves from rank " + s.ra + " to rank " + s.rv + " (" +
+            (s.rv < s.ra ? "up" : "down") + " " + k + " position" + (k === 1 ? "" : "s") + ")";
+        };
+        setText("q3-answer", moved.length
+          ? moved.length + (moved.length === 1 ? " city changes rank: " : " cities change rank: ") +
+            moved.map(moveText).join("; ") + ". The other " + (q3.length - moved.length) + " cities keep their rank."
+          : "No city changes rank.");
+        drawSlope(document.getElementById("q3-chart"), q3.map(s => ({
+          label: s.label, from: s.ra, to: s.rv, highlight: s.ra !== s.rv
+        })));
+        fillTable(document.querySelector("#q3-table tbody"), q3.map(s => [
+          s.label, String(s.ra), money(s.mA), String(s.rv), money(s.mV),
+          s.ra === s.rv ? "No change" : (s.rv < s.ra ? "Up " : "Down ") + Math.abs(s.rv - s.ra)
+        ]), false);
+
+        // Q4: change in the median valid price, 2024 to 2025, by campus area.
+        const campuses = [...campus.values()];
+        const q4 = campuses.map(c => {
+          const a = c.y24.slice().sort(asc), b = c.y25.slice().sort(asc);
+          const m24 = median(a), m25 = median(b);
+          return { name: c.name, n24: a.length, n25: b.length, m24, m25, change: (m25 - m24) / m24 * 100 };
+        }).sort((a, b) => r1(b.change) - r1(a.change) || a.name.localeCompare(b.name));
+        const topChange = r1(q4[0].change);
+        const up = q4.filter(s => r1(s.change) === topChange);
+        const down = q4.filter(s => r1(s.change) < 0);
+        setText("q4-answer", (up.length === 1
+          ? up[0].name + " had the largest increase."
+          : joinNames(up.map(s => s.name)) + " tie for the largest increase.") +
+          " Its median rose from " + money(up[0].m24) + " in 2024 to " + money(up[0].m25) +
+          " in 2025, a change of " + signedPct(up[0].change) + ".");
+        setText("q4-detail", down.length
+          ? "Campus areas with a decrease: " + joinNames(down.map(s => s.name + " (" + signedPct(s.change) + ")")) + "."
+          : "No campus area had a decrease.");
+        drawBars(document.getElementById("q4-chart"), q4.map(s => ({
+          label: s.name, value: r1(s.change), text: signedPct(s.change), highlight: r1(s.change) === topChange
+        })), { left: 360, W: 920 });
+        fillTable(document.querySelector("#q4-table tbody"), q4.map(s => [
+          s.name, fmtInt.format(s.n24), money(s.m24), fmtInt.format(s.n25), money(s.m25), signedPct(s.change)
+        ]));
+
+        // Q5: median days from list to contract, valid prices, rows with both dates.
+        const q5 = campuses.map(c => {
+          const d = c.days.slice().sort(asc);
+          return { name: c.name, n: d.length, med: median(d) };
+        }).sort((a, b) => b.med - a.med || a.name.localeCompare(b.name));
+        const slowMed = q5[0].med, fastMed = q5[q5.length - 1].med;
+        const slow = q5.filter(s => s.med === slowMed).map(s => s.name);
+        const fast = q5.filter(s => s.med === fastMed).map(s => s.name);
+        setText("q5-answer",
+          "Slowest: " + joinNames(slow) + ", with a median of " + oneDec(slowMed) + " days on market. " +
+          "Fastest: " + joinNames(fast) + ", with a median of " + oneDec(fastMed) + " days.");
+        setText("q5-detail", "Sales with both dates: " +
+          fmtInt.format(q5.reduce((a, s) => a + s.n, 0)) + " of the valid-price sales.");
+        drawDots(document.getElementById("q5-chart"), q5.map(s => ({
+          label: s.name, value: s.med, text: oneDec(s.med) + " days",
+          highlight: s.med === slowMed || s.med === fastMed
+        })), { left: 360, W: 920 });
+        fillTable(document.querySelector("#q5-table tbody"), q5.map(s => [
+          s.name, fmtInt.format(s.n), oneDec(s.med)
+        ]));
+
+        // Q6: total annual tax as a percent of total sale price, by campus area.
+        const q6 = campuses.map(c => ({
+          name: c.name, n: c.taxN, tax: c.taxSum, price: c.priceSum, pct: c.taxSum / c.priceSum * 100
+        })).sort((a, b) => r1(b.pct) - r1(a.pct) || a.name.localeCompare(b.name));
+        const hiPct = r1(q6[0].pct), loPct = r1(q6[q6.length - 1].pct);
+        const hi = q6.filter(s => r1(s.pct) === hiPct).map(s => s.name);
+        const lo = q6.filter(s => r1(s.pct) === loPct).map(s => s.name);
+        setText("q6-answer",
+          "Highest: " + joinNames(hi) + ", at " + pct(q6[0].pct) + " of sale price. " +
+          "Lowest: " + joinNames(lo) + ", at " + pct(q6[q6.length - 1].pct) + ".");
+        drawBars(document.getElementById("q6-chart"), q6.map((s, i) => ({
+          label: s.name, value: r1(s.pct), text: pct(s.pct), highlight: i === 0
+        })), { left: 360, W: 920 });
+        fillTable(document.querySelector("#q6-table tbody"), q6.map(s => [
+          s.name, fmtInt.format(s.n), money(s.tax), money(s.price), pct(s.pct)
         ]));
 
         document.getElementById("status").remove();
-        document.getElementById("q1").hidden = false;
-        document.getElementById("q2").hidden = false;
-        document.getElementById("method").hidden = false;
+        for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "method"]) {
+          document.getElementById(id).hidden = false;
+        }
       })
       .catch(err => {
         document.getElementById("status").textContent =
