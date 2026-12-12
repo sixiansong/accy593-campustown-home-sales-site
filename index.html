@@ -70,9 +70,31 @@
     p { margin: 0.75rem 0; }
     .lede { font-size: 1.15rem; }
     .answer { font-size: 1.3rem; font-weight: 600; line-height: 1.45; }
+    /* Friendly message shown in place of an answer when nothing matches. */
+    .notice {
+      font-size: 1.05rem; font-weight: 600; line-height: 1.5;
+      padding: 0.75rem 1rem; border-left: 4px solid var(--quiet);
+      background: var(--surface); border-radius: 4px;
+    }
     figcaption { font-size: 0.95rem; font-weight: 400; line-height: 1.45; margin-top: 0.6rem; }
     code { font-size: 0.92em; background: var(--surface); padding: 0.05em 0.3em; border-radius: 3px; }
-    #status { margin-top: 1.5rem; }
+    /* Loading and error message while the CSV loads. */
+    #status {
+      margin-top: 1.5rem; display: flex; align-items: center; gap: 0.75rem;
+      padding: 1rem 1.25rem; border: 1px solid var(--grid); border-left: 4px solid var(--quiet);
+      background: var(--surface); border-radius: 4px; font-weight: 600;
+    }
+    #status::before {
+      content: ""; flex: none; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+      border: 2px solid var(--grid); border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    #status.error { border-left-color: var(--accent); }
+    #status.error::before { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #status::before { animation: none; } }
+    a { color: var(--text); text-underline-offset: 3px; }
+    a:hover { color: var(--accent); }
     footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--grid); font-size: 0.95rem; }
 
     /* Tables */
@@ -137,6 +159,11 @@
     .tile dt { font-weight: 600; }
     .tile dd { margin: 0.25rem 0 0; font-family: var(--font-head); font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     #ex-map { height: 380px; width: 100%; margin: 0.5rem 0; border: 1px solid var(--grid); border-radius: 4px; }
+    /* Map markers are focusable. Only the map's own marker paths are styled here. */
+    #ex-map path.leaflet-interactive { cursor: pointer; }
+    #ex-map path.leaflet-interactive:hover { stroke-width: 3; }
+    #ex-map path.leaflet-interactive:focus { outline: none; }
+    #ex-map path.leaflet-interactive:focus-visible { stroke: var(--accent); stroke-width: 4; }
     .map-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
 
     /* Buttons, including sort headers and the dark-mode toggle. */
@@ -265,10 +292,6 @@
     <section id="q1" class="card" aria-labelledby="q1-title" hidden>
       <h2 id="q1-title">Q1. Which city has the highest median sale price?</h2>
       <p class="answer" id="q1-answer"></p>
-      <p>
-        Q1 uses valid prices only: sale prices from <span data-fill="min"></span> to
-        <span data-fill="max"></span>, inclusive. <span id="q1-excluded"></span>
-      </p>
       <figure>
         <svg id="q1-chart" role="img" aria-labelledby="q1-chart-title"></svg>
         <figcaption id="q1-chart-title">Median sale price of every city, valid sales only. The highest is highlighted.</figcaption>
@@ -283,15 +306,15 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p>
+        Q1 uses valid prices only: sale prices from <span data-fill="min"></span> to
+        <span data-fill="max"></span>, inclusive. <span id="q1-excluded"></span>
+      </p>
     </section>
 
     <section id="q2" class="card" aria-labelledby="q2-title" hidden>
       <h2 id="q2-title">Q2. Using all rows, which city’s mean sale price is furthest above its median?</h2>
       <p class="answer" id="q2-answer"></p>
-      <p id="q2-explain"></p>
-      <p>
-        Q2 uses every row, with no price rule. The gap is (mean minus median) divided by the median.
-      </p>
       <figure>
         <svg id="q2-chart" role="img" aria-labelledby="q2-chart-title"></svg>
         <figcaption id="q2-chart-title">Gap above the median for every city, as a percent of the median. The largest is highlighted.</figcaption>
@@ -308,16 +331,15 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q2-explain"></p>
+      <p>
+        Q2 uses every row, with no price rule. The gap is (mean minus median) divided by the median.
+      </p>
     </section>
 
     <section id="q3" class="card" aria-labelledby="q3-title" hidden>
       <h2 id="q3-title">Q3. Which cities change rank by mean sale price when the price rule is applied?</h2>
       <p class="answer" id="q3-answer"></p>
-      <p>
-        Each city is ranked twice by mean sale price, rank 1 being the highest: once using all rows, and once
-        using only sales from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
-        Ties would share a rank.
-      </p>
       <figure>
         <svg id="q3-chart" role="img" aria-labelledby="q3-chart-title"></svg>
         <figcaption id="q3-chart-title">Slope chart of each city’s rank on the two lists. Cities that change rank are highlighted.</figcaption>
@@ -335,17 +357,16 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p>
+        Each city is ranked twice by mean sale price, rank 1 being the highest: once using all rows, and once
+        using only sales from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        Ties would share a rank.
+      </p>
     </section>
 
     <section id="q4" class="card" aria-labelledby="q4-title" hidden>
       <h2 id="q4-title">Q4. How did the median sale price change from 2024 to 2025 in each campus area?</h2>
       <p class="answer" id="q4-answer"></p>
-      <p id="q4-detail"></p>
-      <p>
-        Q4 uses valid prices only, from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
-        The year is taken from <code>sale_date</code>. The percent change is (2025 median minus 2024 median)
-        divided by the 2024 median. Campus areas are the <code>university</code> column.
-      </p>
       <figure>
         <svg id="q4-chart" role="img" aria-labelledby="q4-chart-title"></svg>
         <figcaption id="q4-chart-title">Percent change in the median sale price, 2024 to 2025, for every campus area. Increases are to the right of the zero line, decreases to the left.</figcaption>
@@ -363,17 +384,17 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q4-detail"></p>
+      <p>
+        Q4 uses valid prices only, from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        The year is taken from <code>sale_date</code>. The percent change is (2025 median minus 2024 median)
+        divided by the 2024 median. Campus areas are the <code>university</code> column.
+      </p>
     </section>
 
     <section id="q5" class="card" aria-labelledby="q5-title" hidden>
       <h2 id="q5-title">Q5. What is the median days on market in each campus area?</h2>
       <p class="answer" id="q5-answer"></p>
-      <p id="q5-detail"></p>
-      <p>
-        Days on market is <code>contract_date</code> minus <code>list_date</code>, in days. Only rows with both
-        dates are used, and a blank date is not treated as zero. Q5 uses valid prices only, from
-        <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
-      </p>
       <figure>
         <svg id="q5-chart" role="img" aria-labelledby="q5-chart-title"></svg>
         <figcaption id="q5-chart-title">Median days on market for every campus area. The slowest and the fastest are highlighted.</figcaption>
@@ -388,17 +409,17 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q5-detail"></p>
+      <p>
+        Days on market is <code>contract_date</code> minus <code>list_date</code>, in days. Only rows with both
+        dates are used, and a blank date is not treated as zero. Q5 uses valid prices only, from
+        <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+      </p>
     </section>
 
     <section id="q6" class="card" aria-labelledby="q6-title" hidden>
       <h2 id="q6-title">Q6. What is the total annual property tax as a percent of the total sale price in each campus area?</h2>
       <p class="answer" id="q6-answer"></p>
-      <p>
-        For each campus area, the total of <code>tax_annual_amount</code> is divided by the total of
-        <code>sale_price</code>. Only rows with a valid price (<span data-fill="min"></span> to
-        <span data-fill="max"></span>, inclusive) and a tax amount greater than 0 and less than 10% of the sale
-        price are used. Both totals use the same rows.
-      </p>
       <figure>
         <svg id="q6-chart" role="img" aria-labelledby="q6-chart-title"></svg>
         <figcaption id="q6-chart-title">Total annual tax as a percent of total sale price, for every campus area. The highest is highlighted.</figcaption>
@@ -415,6 +436,12 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p>
+        For each campus area, the total of <code>tax_annual_amount</code> is divided by the total of
+        <code>sale_price</code>. Only rows with a valid price (<span data-fill="min"></span> to
+        <span data-fill="max"></span>, inclusive) and a tax amount greater than 0 and less than 10% of the sale
+        price are used. Both totals use the same rows.
+      </p>
     </section>
 
     <section id="q7" class="card" aria-labelledby="q7-title" hidden>
@@ -426,8 +453,6 @@
         </div>
       </div>
       <p class="answer" id="q7-answer" aria-live="polite"></p>
-      <p id="q7-detail"></p>
-      <p>Uses valid prices only: <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.</p>
       <figure id="q7-figure">
         <svg id="q7-chart" role="img" aria-labelledby="q7-chart-title"></svg>
         <figcaption id="q7-chart-title">Median sale price of every city for the chosen bedroom count. The lowest is highlighted.</figcaption>
@@ -442,6 +467,8 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q7-detail"></p>
+      <p>Uses valid prices only: <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.</p>
     </section>
 
     <section id="q8" class="card" aria-labelledby="q8-title" hidden>
@@ -457,12 +484,6 @@
         </div>
       </div>
       <p class="answer" id="q8-answer" aria-live="polite"></p>
-      <p id="q8-detail"></p>
-      <p>
-        Days on market is <code>contract_date</code> minus <code>list_date</code>, using only rows with both dates.
-        Both ends of the range are included. The price scope still applies, so only sales from
-        <span data-fill="min"></span> to <span data-fill="max"></span> count, whatever range is typed.
-      </p>
       <figure id="q8-figure">
         <svg id="q8-chart" role="img" aria-labelledby="q8-chart-title"></svg>
         <figcaption id="q8-chart-title">Median days on market of every city in the chosen price range. The shortest is highlighted.</figcaption>
@@ -477,6 +498,12 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q8-detail"></p>
+      <p>
+        Days on market is <code>contract_date</code> minus <code>list_date</code>, using only rows with both dates.
+        Both ends of the range are included. The price scope still applies, so only sales from
+        <span data-fill="min"></span> to <span data-fill="max"></span> count, whatever range is typed.
+      </p>
     </section>
 
     <section id="q9" class="card" aria-labelledby="q9-title" hidden>
@@ -492,8 +519,6 @@
         </div>
       </div>
       <p class="answer" id="q9-answer" aria-live="polite"></p>
-      <p id="q9-detail"></p>
-      <p>Uses all rows with a sale date, with no price rule. The month comes from <code>sale_date</code>.</p>
       <figure id="q9-figure">
         <svg id="q9-chart" role="img" aria-labelledby="q9-chart-title"></svg>
         <figcaption id="q9-chart-title">Sales in each month of the chosen year. The month with the most sales is highlighted.</figcaption>
@@ -507,6 +532,8 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q9-detail"></p>
+      <p>Uses all rows with a sale date, with no price rule. The month comes from <code>sale_date</code>.</p>
     </section>
 
     <section id="q10" class="card" aria-labelledby="q10-title" hidden>
@@ -526,12 +553,6 @@
         </div>
       </div>
       <p class="answer" id="q10-answer" aria-live="polite"></p>
-      <p id="q10-detail"></p>
-      <p>
-        Uses valid prices only, from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
-        A sale at exactly the budget counts, and so does a home with exactly the minimum bedrooms.
-        Distance is <code>miles_to_campus</code>, straight-line miles.
-      </p>
       <figure id="q10-figure">
         <svg id="q10-chart" role="img" aria-labelledby="q10-chart-title"></svg>
         <figcaption id="q10-chart-title">Histogram of distance to campus for the matching sales, in half-mile bins. The median is marked.</figcaption>
@@ -545,6 +566,12 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p id="q10-detail"></p>
+      <p>
+        Uses valid prices only, from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        A sale at exactly the budget counts, and so does a home with exactly the minimum bedrooms.
+        Distance is <code>miles_to_campus</code>, straight-line miles.
+      </p>
     </section>
 
     <section id="explore" class="card" aria-labelledby="explore-title" hidden>
@@ -704,7 +731,6 @@
         <tbody></tbody>
       </table>
       <h3>P2. Placeholder</h3>
-      <p>Content to come.</p>
     </section>
 
     <section id="method" class="card" aria-labelledby="method-title" hidden>
@@ -728,6 +754,7 @@
 
   <footer>
     <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+    <p><a href="https://github.com/sixiansong/accy593-campustown-home-sales-site">View the source on GitHub</a> · Built with Claude Code</p>
   </footer>
 
   <script>
@@ -1161,6 +1188,7 @@
       document.getElementById(p + "-figure").hidden = !show;
       document.getElementById(p + "-table").hidden = !show;
       if (!show) document.querySelector("#" + p + "-table tbody").replaceChildren();
+      document.getElementById(p + "-answer").classList.toggle("notice", !show);
     }
 
     document.querySelectorAll("[data-fill=min]").forEach(n => n.textContent = money(MIN_PRICE));
@@ -1830,6 +1858,7 @@
           updateMap(list, f);
           const msg = exEl("ex-message");
           msg.textContent = list.length ? "" : "No sales match these filters. Try changing one of them.";
+          msg.classList.toggle("notice", !list.length);
           exEl("ex-med-price").textContent = cellMoney(s.med);
           exEl("ex-count").textContent = fmtInt.format(s.n);
           exEl("ex-med-days").textContent = Number.isNaN(s.days) ? "—" : oneDec(s.days) + " days";
@@ -1879,6 +1908,7 @@
           if (a === b) {
             cmpMsg.textContent = "Choose two different " + (type === "campus" ? "campus areas" : "cities") + " to compare.";
             cmpTable.hidden = true;
+            cmpMsg.classList.add("notice");
             return;
           }
           const base = { ...f, campus: "all", city: "all" };
@@ -1888,6 +1918,7 @@
           cmpMsg.textContent = noneA || noneB
             ? "No sales match these filters for " + [noneA && a, noneB && b].filter(Boolean).join(" or ") + "."
             : "";
+          cmpMsg.classList.toggle("notice", noneA || noneB);
           cmpTable.hidden = false;
           exEl("ex-cmp-head-a").textContent = a;
           exEl("ex-cmp-head-b").textContent = b;
@@ -1942,6 +1973,7 @@
           const msg = exEl("ex-map-message");
           if (typeof L === "undefined") {
             msg.textContent = "The map could not load. Use the City filter instead.";
+            msg.classList.add("notice");
             return;
           }
           const coords = new Map();
@@ -1971,6 +2003,16 @@
             m.bindTooltip(label);
             m.on("click", () => chooseCityFromMap(label));
             m.addTo(leafletMap);
+            // Markers are keyboard-reachable: Tab to focus, Enter or Space to select or clear the city.
+            const el = m.getElement();
+            if (el) {
+              el.setAttribute("tabindex", "0");
+              el.setAttribute("role", "button");
+              el.setAttribute("aria-label", label);
+              el.addEventListener("keydown", e => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chooseCityFromMap(label); }
+              });
+            }
             cityMarkers.set(label, m);
           }
           window.addEventListener("resize", () => leafletMap && leafletMap.invalidateSize());
@@ -1998,10 +2040,12 @@
             m.setRadius(n ? 5 + 22 * Math.sqrt(n / max) : 3);
             m.setStyle({ color: cssVar("--text"), fillColor: selected ? cssVar("--accent") : cssVar("--quiet"), fillOpacity: n ? 0.8 : 0.3 });
             m.setTooltipContent(label + ": " + fmtInt.format(n) + (n === 1 ? " sale" : " sales"));
+            if (m.getElement()) m.getElement().setAttribute("aria-label", label + ": " + fmtInt.format(n) + (n === 1 ? " sale" : " sales") + ". Press Enter to select or clear this city.");
           }
           exEl("ex-map-message").textContent = list.length
             ? "Marker size shows the number of sales that match the filters."
             : "No sales match these filters, so every marker is small.";
+          exEl("ex-map-message").classList.toggle("notice", !list.length);
         }
         // Re-colour the markers when the theme changes.
         document.addEventListener("themechange", () => { if (lastMapState) updateMap(lastMapState.list, lastMapState.f); });
@@ -2036,7 +2080,9 @@
         renderExplore();
       })
       .catch(err => {
-        document.getElementById("status").textContent =
+        const status = document.getElementById("status");
+        status.classList.add("error");
+        status.textContent =
           "Could not load the data (" + err.message + "). Check that data/college_town_home_sales.csv is published.";
       });
   </script>
