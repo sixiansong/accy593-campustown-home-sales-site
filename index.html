@@ -35,6 +35,7 @@
     svg .bar { fill: #4a6fa5; }
     svg .bar.hl { fill: #c2410c; }
     svg .bar.neg { fill: #2f7d6d; }
+    svg .bar.neg.hl { fill: #c2410c; }
     svg .stick { stroke: #4a6fa5; stroke-width: 2; }
     svg .stick.hl { stroke: #c2410c; }
     svg .dot { fill: #4a6fa5; }
@@ -72,7 +73,7 @@
     }
     th button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
     th button svg { width: 1rem; height: 1rem; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    th button svg .off { stroke: #8888; }
+    th button svg .off { stroke: CanvasText; opacity: 0.4; }
     th button svg .on { stroke: CanvasText; }
     fieldset.filter-group { border: 1px solid #8884; padding: 0.75rem 1rem 0.5rem; margin: 1rem 0; min-width: 0; }
     fieldset.filter-group legend { font-weight: 600; padding: 0 0.3rem; }
@@ -103,11 +104,39 @@
     }
     #status { margin-top: 1.5rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+    .theme-toggle {
+      font: inherit; padding: 0.35rem 0.75rem; color: CanvasText; background: Field;
+      border: 1px solid CanvasText; cursor: pointer;
+    }
+    .theme-toggle[aria-pressed="true"] { background: CanvasText; color: Canvas; }
+    .theme-toggle:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .table-wrap table { margin-top: 0; min-width: 100%; }
+    :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg); }
+    :root[data-theme="dark"] .leaflet-container { background: #1b1f24; }
+    :root[data-theme="dark"] .leaflet-bar a,
+    :root[data-theme="dark"] .leaflet-control-attribution { background: #262b31; color: #f2f2f2; }
+    @media (max-width: 40rem) {
+      body { padding: 1.5rem 0.75rem; }
+      h1 { font-size: 1.6rem; }
+      .controls { flex-direction: column; align-items: stretch; gap: 0.9rem; }
+      .controls > div { width: 100%; }
+      .controls input, .controls select { min-width: 0; width: 100%; box-sizing: border-box; }
+      .tiles { grid-template-columns: 1fr; }
+      .map-head { flex-direction: column; align-items: stretch; }
+      #ex-map { height: 320px; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>College-Town Home Sales</h1>
+    <div class="top-bar">
+      <h1>College-Town Home Sales</h1>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">Dark mode</button>
+    </div>
     <p class="lede" id="intro"></p>
     <p id="status">Loading data…</p>
 
@@ -530,15 +559,47 @@
       </table>
     </section>
 
+    <section id="insights" aria-labelledby="insights-title" hidden>
+      <h2 id="insights-title">Insights</h2>
+      <h3 id="p1-title">P1. Some sale prices are impossible, and the price rule changes the answers</h3>
+      <p id="p1-a"></p>
+      <p id="p1-b"></p>
+      <p id="p1-c"></p>
+      <figure>
+        <svg id="p1-chart" role="img" aria-labelledby="p1-chart-title"></svg>
+        <figcaption id="p1-chart-title">How much the price rule moves each city’s mean: the mean with the rule minus the mean of all rows, in dollars. The largest change is highlighted.</figcaption>
+      </figure>
+      <table id="p1-table">
+        <thead>
+          <tr>
+            <th scope="col">City</th>
+            <th scope="col" class="num">Mean, all rows</th>
+            <th scope="col" class="num">Mean, price rule</th>
+            <th scope="col" class="num">Rank, all rows</th>
+            <th scope="col" class="num">Rank, price rule</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h3>P2. Placeholder</h3>
+      <p>Content to come.</p>
+    </section>
+
     <section id="method" aria-labelledby="method-title" hidden>
-      <h2 id="method-title">How the numbers are computed</h2>
+      <h2 id="method-title">Data and methods</h2>
+      <h3>Source</h3>
+      <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+      <h3>Rules</h3>
       <ul>
-        <li>Every number on this page is computed in your browser from <code>data/college_town_home_sales.csv</code>. Every question uses the full dataset. A price rule applies only to the questions that name it.</li>
-        <li>Each sale is one row, keyed by <code>listing_id</code>. Rows are never removed because two sales share a street address.</li>
-        <li>A city is a city and state together, for example “Champaign, IL”. A campus area is the <code>university</code> column.</li>
-        <li>The median is the middle value, or the average of the two middle values when the count is even. The mean is the sum divided by the count.</li>
-        <li>When two or more cities or campus areas tie, all of them are reported.</li>
-        <li>Prices are shown in whole dollars. Percents, days and other measures are shown with one decimal place. Counts and ranks are whole numbers.</li>
+        <li><strong>Price rule.</strong> A valid price is a sale price from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive. It is applied to Q1, Q3 (the valid-price ranking), Q4, Q5, Q6, Q7, Q8, Q10, the Explore section, and the valid-price figures in P1. It is not applied to Q2 (all rows, to show how outliers pull a mean), to the all-rows ranking in Q3, to Q9 (every sale with a sale date), or to the all-rows figures in P1.</li>
+        <li><strong>Keys and duplicates.</strong> Each sale is one row, keyed by <code>listing_id</code>. Rows are never removed because two sales share a street address.</li>
+        <li><strong>Days on market.</strong> contract_date minus list_date, in calendar days. Only sales with both dates are used. A blank date is not treated as zero.</li>
+        <li><strong>Blank and missing values.</strong> A row with a blank sale price is skipped. A blank distance is left out of distance medians. In Q6, a row is left out if its tax is blank, 0, or 10% or more of its sale price. Living area that is blank or 0 is left out only while the Explore living-area range is narrowed from its full extent. A blank garage, basement or fireplace value counts as Unknown, never No.</li>
+        <li><strong>Cities and campus areas.</strong> A city is a city and state together, such as “Champaign, IL”. A campus area is the <code>university</code> column, the nearest campus to each home’s coordinates as described in <code>docs/data_description_sheet.md</code>. City labels play no part in that assignment.</li>
+        <li><strong>Medians and means.</strong> The median is the middle value, or the average of the two middle values when the count is even. The mean is the sum divided by the count. Q2’s gap is (mean minus median) divided by the median.</li>
+        <li><strong>Ties.</strong> When two or more cities or campus areas tie, all of them are reported.</li>
+        <li><strong>Rounding.</strong> Prices are whole dollars. Percents, days and miles have one decimal place. Counts and ranks are whole numbers. Percent changes are calculated from unrounded values and rounded only for display.</li>
+        <li><strong>Computation.</strong> Every number on this page is computed in your browser from <code>data/college_town_home_sales.csv</code>. No result is typed in by hand.</li>
       </ul>
     </section>
   </main>
@@ -552,6 +613,30 @@
     const MAX_PRICE = 5000000;
     const CSV_PATH = "data/college_town_home_sales.csv";
     const SVG_NS = "http://www.w3.org/2000/svg";
+
+    // Light and dark modes. The visitor's system setting is the default; a choice is remembered.
+    const THEME_KEY = "college-town-theme";
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+    const savedTheme = () => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
+    function applyTheme(t) {
+      document.documentElement.dataset.theme = t;
+      document.getElementById("theme-toggle").setAttribute("aria-pressed", String(t === "dark"));
+    }
+    applyTheme(savedTheme() || (systemDark.matches ? "dark" : "light"));
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* storage unavailable: the choice lasts this visit */ }
+      applyTheme(next);
+    });
+    systemDark.addEventListener("change", () => { if (!savedTheme()) applyTheme(systemDark.matches ? "dark" : "light"); });
+
+    // Each table scrolls inside its own box on narrow screens.
+    document.querySelectorAll("table").forEach(t => {
+      const box = document.createElement("div");
+      box.className = "table-wrap";
+      t.parentNode.insertBefore(box, t);
+      box.appendChild(t);
+    });
 
     // Minimal CSV parser that handles quoted fields, commas and line breaks inside quotes.
     function parseCSV(text) {
@@ -632,47 +717,124 @@
       svg.replaceChildren();
     }
 
+    // Charts are drawn at the real width of their box, so their text keeps its size on phones.
+    const CHAR_PX = 7.8;   // rough width of one 14px character
+    const LINE_H = 16;     // spacing of wrapped label lines
+    const chartObserver = new ResizeObserver(entries => {
+      for (const e of entries) {
+        const svg = e.target.querySelector("svg");
+        if (svg && svg.__redraw && svg.__drawnFor !== e.target.clientWidth) svg.__redraw();
+      }
+    });
+    // Width to draw at: the box's width, capped at the design width.
+    function widthOf(svg, max) {
+      const box = svg.parentElement ? svg.parentElement.clientWidth : 0;
+      svg.__drawnFor = box;
+      return box ? Math.max(300, Math.min(max, box)) : max;
+    }
+    // Split a label into at most three lines of about maxChars characters.
+    function wrapLines(text, maxChars) {
+      const lines = [];
+      let cur = "";
+      for (const w of text.split(" ")) {
+        if (cur && (cur + " " + w).length > maxChars) { lines.push(cur); cur = w; }
+        else cur = cur ? cur + " " + w : w;
+      }
+      lines.push(cur);
+      if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(" "));
+      return lines;
+    }
+    // Row height that fits the tallest wrapped label.
+    const rowHeight = labels => {
+      const most = Math.max(1, ...labels.map(l => l.length));
+      return most > 1 ? 14 + most * LINE_H : 26;
+    };
+    // Writes label lines, centred vertically on y.
+    function addLabel(svg, lines, x, y, anchor) {
+      lines.forEach((t, i) => svg.append(svgEl("text", {
+        x, y: y + (i - (lines.length - 1) / 2) * LINE_H, "text-anchor": anchor, "dominant-baseline": "central"
+      }, t)));
+    }
+
+    // Vertical positions of rows for bars and dots. On narrow screens each label sits above its row.
+    function rowLayout(labels, narrow, TOP = 6) {
+      if (!narrow) {
+        const ROW = rowHeight(labels);
+        return {
+          H: TOP * 2 + labels.length * ROW,
+          rows: labels.map((_, i) => ({ labelY: TOP + i * ROW + ROW / 2, barY: TOP + i * ROW + 4, barH: ROW - 8 }))
+        };
+      }
+      let y = TOP;
+      const rows = labels.map(l => {
+        const labelH = l.length * LINE_H + 6;
+        const r = { labelY: y + labelH / 2, barY: y + labelH, barH: 18 };
+        y += labelH + 26;
+        return r;
+      });
+      return { H: y + TOP, rows };
+    }
+
     // Horizontal bars. Values may be negative; zero is then drawn as an axis.
     function drawBars(svg, items, opt = {}) {
-      const W = opt.W || 760, LEFT = opt.left || 170, RIGHT = 120, ROW = 26, TOP = 6;
+      svg.__redraw = () => drawBars(svg, items, opt);
+      chartObserver.observe(svg.parentElement);
+      const W = widthOf(svg, opt.W || 760);
+      const narrow = W < 520;
+      const LEFT = narrow ? 0 : Math.min(opt.left || 170, Math.round(W * 0.42));
+      const RIGHT = narrow ? 100 : 120;
       const plot = W - LEFT - RIGHT;
+      const labels = items.map(d => wrapLines(d.label, Math.floor((narrow ? W : LEFT - 14) / CHAR_PX)));
+      const { H, rows } = rowLayout(labels, narrow);
       const vals = items.map(d => d.value);
       let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
       if (lo < 0) lo -= (hi - lo) * 0.18;
       const x = v => LEFT + (v - lo) / (hi - lo) * plot;
       const x0 = x(0);
-      const H = TOP * 2 + items.length * ROW;
       setupSvg(svg, W, H);
       items.forEach((d, i) => {
-        const y = TOP + i * ROW;
+        const r = rows[i];
         const xa = x(d.value);
         const cls = "bar" + (d.highlight ? " hl" : (opt.quiet ? " quiet" : "")) + (d.value < 0 ? " neg" : "");
-        svg.append(
-          svgEl("text", { x: LEFT - 10, y: y + ROW / 2, "text-anchor": "end", "dominant-baseline": "central" }, d.label),
-          svgEl("rect", { class: cls, x: Math.min(x0, xa), y: y + 4, width: Math.max(Math.abs(xa - x0), 1), height: ROW - 8 })
-        );
+        if (narrow) addLabel(svg, labels[i], 0, r.labelY, "start");
+        else addLabel(svg, labels[i], LEFT - 10, r.labelY, "end");
+        svg.append(svgEl("rect", { class: cls, x: Math.min(x0, xa), y: r.barY, width: Math.max(Math.abs(xa - x0), 1), height: r.barH }));
+        const mid = r.barY + r.barH / 2;
+        // Negative values: the label goes to the right of zero on narrow screens, where no bar is drawn.
         const valueAt = d.value >= 0
           ? { x: xa + 8, "dominant-baseline": "central" }
-          : { x: xa - 8, "text-anchor": "end", "dominant-baseline": "central" };
-        svg.append(svgEl("text", { ...valueAt, y: y + ROW / 2 }, d.text));
+          : narrow
+            ? { x: x0 + 8, "dominant-baseline": "central" }
+            : { x: xa - 8, "text-anchor": "end", "dominant-baseline": "central" };
+        svg.append(svgEl("text", { ...valueAt, y: mid }, d.text));
+        // On narrow screens the zero line is drawn beside each bar, so it never crosses a label.
+        if (lo < 0 && narrow) svg.append(svgEl("line", { class: "axis", x1: x0, y1: r.barY - 2, x2: x0, y2: r.barY + r.barH + 2 }));
       });
-      if (lo < 0) svg.append(svgEl("line", { class: "axis", x1: x0, y1: 0, x2: x0, y2: H }));
+      if (lo < 0 && !narrow) svg.append(svgEl("line", { class: "axis", x1: x0, y1: 0, x2: x0, y2: H }));
     }
 
     // Dot plot (lollipop): a stick from zero to each value, ending in a dot.
     function drawDots(svg, items, opt = {}) {
-      const W = opt.W || 920, LEFT = opt.left || 360, RIGHT = 120, ROW = 30, TOP = 6;
+      svg.__redraw = () => drawDots(svg, items, opt);
+      chartObserver.observe(svg.parentElement);
+      const W = widthOf(svg, opt.W || 920);
+      const narrow = W < 520;
+      const LEFT = narrow ? 0 : Math.min(opt.left || 360, Math.round(W * 0.42));
+      const RIGHT = narrow ? 110 : 120;
       const plot = W - LEFT - RIGHT;
       const max = Math.max(...items.map(d => d.value));
       const x = v => LEFT + v / max * plot;
-      const H = TOP * 2 + items.length * ROW;
+      const labels = items.map(d => wrapLines(d.label, Math.floor((narrow ? W : LEFT - 14) / CHAR_PX)));
+      const { H, rows } = rowLayout(labels, narrow);
       setupSvg(svg, W, H);
       items.forEach((d, i) => {
-        const y = TOP + i * ROW + ROW / 2;
+        const r = rows[i];
+        const y = r.barY + r.barH / 2;
         const xa = x(d.value);
         const hl = d.highlight ? " hl" : "";
+        if (narrow) addLabel(svg, labels[i], 0, r.labelY, "start");
+        else addLabel(svg, labels[i], LEFT - 10, r.labelY, "end");
         svg.append(
-          svgEl("text", { x: LEFT - 10, y, "text-anchor": "end", "dominant-baseline": "central" }, d.label),
           svgEl("line", { class: "stick" + hl, x1: LEFT, y1: y, x2: xa, y2: y }),
           svgEl("circle", { class: "dot" + hl, cx: xa, cy: y, r: 6 }),
           svgEl("text", { x: xa + 12, y, "dominant-baseline": "central" }, d.text)
@@ -682,7 +844,15 @@
 
     // Slope chart: each city's rank on the two lists, joined by a line.
     function drawSlope(svg, items) {
-      const W = 760, XL = 250, XR = 510, ROW = 26, TOP = 44;
+      svg.__redraw = () => drawSlope(svg, items);
+      chartObserver.observe(svg.parentElement);
+      const W = widthOf(svg, 760);
+      const narrow = W < 520;
+      const side = narrow ? Math.round(W * 0.36) : 250;
+      const XL = side, XR = W - side;
+      const leftLines = items.map(d => wrapLines(d.label + "  " + d.from, Math.floor((XL - 26) / CHAR_PX)));
+      const rightLines = items.map(d => wrapLines(d.to + "  " + d.label, Math.floor((side - 26) / CHAR_PX)));
+      const ROW = rowHeight(leftLines.concat(rightLines)), TOP = 44;
       const n = items.length;
       const H = TOP + n * ROW + 12;
       const yOf = rank => TOP + (rank - 1) * ROW + ROW / 2;
@@ -691,16 +861,16 @@
         svgEl("text", { x: XL, y: 22, "text-anchor": "middle" }, "Rank, all rows"),
         svgEl("text", { x: XR, y: 22, "text-anchor": "middle" }, "Rank, valid prices only")
       );
-      items.forEach(d => {
+      items.forEach((d, i) => {
         const y1 = yOf(d.from), y2 = yOf(d.to);
         const hl = d.highlight ? " hl" : "";
         svg.append(
           svgEl("line", { class: "slope" + hl, x1: XL, y1, x2: XR, y2 }),
           svgEl("circle", { class: "dot" + hl, cx: XL, cy: y1, r: 4 }),
-          svgEl("circle", { class: "dot" + hl, cx: XR, cy: y2, r: 4 }),
-          svgEl("text", { x: XL - 12, y: y1, "text-anchor": "end", "dominant-baseline": "central" }, d.label + "  " + d.from),
-          svgEl("text", { x: XR + 12, y: y2, "dominant-baseline": "central" }, d.to + "  " + d.label)
+          svgEl("circle", { class: "dot" + hl, cx: XR, cy: y2, r: 4 })
         );
+        addLabel(svg, leftLines[i], XL - 12, y1, "end");
+        addLabel(svg, rightLines[i], XR + 12, y2, "start");
       });
     }
 
@@ -728,9 +898,13 @@
 
     // Vertical columns, one per item. Used for months.
     function drawColumns(svg, items) {
-      const W = 760, LEFT = 44, RIGHT = 16, TOP = 30, BOT = 44, H = 300;
+      svg.__redraw = () => drawColumns(svg, items);
+      chartObserver.observe(svg.parentElement);
+      const W = widthOf(svg, 760);
+      const LEFT = 44, RIGHT = 16, TOP = 30, BOT = 44, H = 300;
       const plotW = W - LEFT - RIGHT, plotH = H - TOP - BOT;
       const band = plotW / items.length;
+      const short = band < 56;   // month names become three letters on narrow screens
       const maxV = Math.max(1, ...items.map(d => d.value));
       setupSvg(svg, W, H);
       items.forEach((d, i) => {
@@ -740,7 +914,7 @@
         svg.append(
           svgEl("rect", { class: "bar" + (d.highlight ? " hl" : " quiet"), x: x + band * 0.15, y, width: band * 0.7, height: h }),
           svgEl("text", { x: x + band / 2, y: y - 6, "text-anchor": "middle" }, String(d.value)),
-          svgEl("text", { x: x + band / 2, y: TOP + plotH + 20, "text-anchor": "middle" }, d.label)
+          svgEl("text", { x: x + band / 2, y: TOP + plotH + 20, "text-anchor": "middle" }, short ? d.label.slice(0, 3) : d.label)
         );
       });
       svg.append(svgEl("line", { class: "axis", x1: LEFT, y1: TOP + plotH, x2: LEFT + plotW, y2: TOP + plotH }));
@@ -748,7 +922,10 @@
 
     // Histogram of counts per bin, with a marker at the median.
     function drawHistogram(svg, counts, binW, med) {
-      const W = 760, LEFT = 44, RIGHT = 24, TOP = 40, BOT = 48, H = 320;
+      svg.__redraw = () => drawHistogram(svg, counts, binW, med);
+      chartObserver.observe(svg.parentElement);
+      const W = widthOf(svg, 760), narrow = W < 520;
+      const LEFT = 44, RIGHT = 24, TOP = 40, BOT = 48, H = 320;
       const plotW = W - LEFT - RIGHT, plotH = H - TOP - BOT;
       const maxX = counts.length * binW;
       const maxC = Math.max(1, ...counts);
@@ -762,10 +939,10 @@
       });
       svg.append(svgEl("line", { class: "axis", x1: LEFT, y1: TOP + plotH, x2: LEFT + plotW, y2: TOP + plotH }));
       for (let k = 0; k <= maxX; k++) {
-        svg.append(
-          svgEl("line", { class: "axis", x1: x(k), y1: TOP + plotH, x2: x(k), y2: TOP + plotH + 5 }),
-          svgEl("text", { x: x(k), y: TOP + plotH + 20, "text-anchor": "middle" }, String(k))
-        );
+        svg.append(svgEl("line", { class: "axis", x1: x(k), y1: TOP + plotH, x2: x(k), y2: TOP + plotH + 5 }));
+        if (!narrow || k % 2 === 0) {
+          svg.append(svgEl("text", { x: x(k), y: TOP + plotH + 20, "text-anchor": "middle" }, String(k)));
+        }
       }
       svg.append(svgEl("text", { x: LEFT + plotW / 2, y: H - 6, "text-anchor": "middle" }, "Miles to campus"));
       svg.append(svgEl("text", { x: LEFT - 6, y: TOP + 4, "text-anchor": "end" }, String(maxC)));
@@ -969,6 +1146,46 @@
         fillTable(document.querySelector("#q3-table tbody"), q3.map(s => [
           s.label, String(s.ra), money(s.mA), String(s.rv), money(s.mV),
           s.ra === s.rv ? "No change" : (s.rv < s.ra ? "Up " : "Down ") + Math.abs(s.rv - s.ra)
+        ]), false);
+
+        // Insights, P1: what the price rule changes. Every figure comes from the stats above.
+        const signedMoney = x => (x > 0 ? "+" : x < 0 ? "−" : "") + money(Math.abs(x));
+        const bigSale = stats.slice().sort((a, b) => b.top.price - a.top.price || a.label.localeCompare(b.label))[0];
+        const lowestPrice = Math.min(...records.map(r => r.price));
+        const otherOutside = bigSale.under + bigSale.over - (bigSale.top.price > MAX_PRICE || bigSale.top.price < MIN_PRICE ? 1 : 0);
+        const meanNoTop = (bigSale.mean * bigSale.n - bigSale.top.price) / (bigSale.n - 1);
+        const movedCities = q3.filter(s => s.ra !== s.rv);
+        const medChanged = stats.filter(s => s.med !== s.validMed).length;
+        setText("p1-a",
+          "The data holds " + fmtInt.format(rowCount) + " sales. " + fmtInt.format(totalUnder) +
+          " are priced under " + money(MIN_PRICE) + ", and the lowest is " + money(lowestPrice) + ". " +
+          fmtInt.format(totalOver) + " are priced over " + money(MAX_PRICE) + ", and the highest is " +
+          money(bigSale.top.price) + " in " + bigSale.label + ". Prices that far outside the normal range " +
+          "are not credible for these towns, so we use one rule: a valid price runs from " + money(MIN_PRICE) +
+          " to " + money(MAX_PRICE) + ", inclusive. " + fmtInt.format(totalValid) + " sales meet it.");
+        setText("p1-b",
+          "The rule changes the mean rankings. " +
+          (movedCities.length
+            ? movedCities.length + (movedCities.length === 1 ? " city changes" : " cities change") +
+              " rank: " + joinNames(movedCities.map(s => s.label + " (rank " + s.ra + " to " + s.rv + ")")) + "."
+            : "No city changes rank.") +
+          " In " + bigSale.label + ", the mean is " + money(bigSale.mean) + " with every row. Removing only its " +
+          money(bigSale.top.price) + " sale lowers it to " + money(meanNoTop) +
+          ". The full price rule also removes its " + fmtInt.format(otherOutside) +
+          " other sales outside the range, and the mean becomes " + money(bigSale.validMean) + ".");
+        setText("p1-c",
+          "The rule matters much less for medians: " + fmtInt.format(medChanged) + " of " +
+          fmtInt.format(stats.length) + " cities have a different median once it is applied. Q2 keeps every row " +
+          "on purpose, because the outliers are the point of that question.");
+        const effect = stats.map(s => ({ label: s.label, d: s.validMean - s.mean, s }))
+          .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || a.label.localeCompare(b.label));
+        drawBars(document.getElementById("p1-chart"), effect.map((e, i) => ({
+          label: e.label, value: Math.round(e.d), text: signedMoney(Math.round(e.d)), highlight: i === 0
+        })), { W: 760 });
+        const shown = q3.filter(s => s.ra !== s.rv || s.label === bigSale.label)
+          .sort((a, b) => a.ra - b.ra || a.label.localeCompare(b.label));
+        fillTable(document.querySelector("#p1-table tbody"), shown.map(s => [
+          s.label, money(s.mA), money(s.mV), String(s.ra), String(s.rv)
         ]), false);
 
         // Q4: change in the median valid price, 2024 to 2025, by campus area.
@@ -1608,7 +1825,7 @@
         writeUrl();
 
         document.getElementById("status").remove();
-        for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "explore", "method"]) {
+        for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "explore", "insights", "method"]) {
           document.getElementById(id).hidden = false;
         }
         initMap();
