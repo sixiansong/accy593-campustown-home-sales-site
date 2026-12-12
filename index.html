@@ -3,83 +3,117 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College-Town Home Sales</title>
+  <title>College-Town Home Sales | Q1–Q10 Report</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@700&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    :root { color-scheme: light dark; }
+    /* Colour palette. Light is the default; dark applies with the toggle or, when no choice is saved, the system setting. */
+    :root {
+      --font-text: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --bg: #ffffff;          /* page background */
+      --surface: #f1f3f6;     /* panels, tiles and buttons */
+      --text: #111111;        /* all text, solid */
+      --accent: #b83a07;      /* the answer: highlighted city, month or bar */
+      --on-accent: #ffffff;   /* text on the accent */
+      --quiet: #5b7aa3;       /* every other data mark */
+      --grid: #d3d9e2;        /* rules, gridlines and borders */
+      --control-border: #5c6672;
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --bg: #111418;
+      --surface: #1c2128;
+      --text: #f4f5f7;
+      --accent: #ff8a4c;
+      --on-accent: #111418;
+      --quiet: #8ea8cc;
+      --grid: #353d48;
+      --control-border: #8b95a3;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111418;
+        --surface: #1c2128;
+        --text: #f4f5f7;
+        --accent: #ff8a4c;
+        --on-accent: #111418;
+        --quiet: #8ea8cc;
+        --grid: #353d48;
+        --control-border: #8b95a3;
+        color-scheme: dark;
+      }
+    }
+
+    /* Page and text. Headings use the serif face; body text and captions use the sans face. */
     body {
       max-width: 58rem;
       margin: 0 auto;
-      padding: 3rem 1rem;
-      font-family: system-ui, sans-serif;
-      line-height: 1.5;
-      color: CanvasText;
-      background: Canvas;
+      padding: 3rem 1.25rem;
+      font-family: var(--font-text);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
     }
-    h1 { margin-bottom: 0.25rem; }
-    h2 { margin-top: 3rem; border-bottom: 2px solid CanvasText; padding-bottom: 0.25rem; }
-    .lede { font-size: 1.05rem; }
-    .answer { font-size: 1.15rem; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { padding: 0.45rem 0.75rem; border-bottom: 1px solid #8884; text-align: left; }
-    th { border-bottom-width: 2px; }
+    h1 { font-family: var(--font-head); font-size: 2.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; margin: 0 0 0.5rem; }
+    h2 {
+      font-family: var(--font-head); font-size: 1.8rem; font-weight: 700; line-height: 1.2;
+      margin: 3.5rem 0 1rem; padding-bottom: 0.4rem; border-bottom: 2px solid var(--text);
+    }
+    h3 { font-family: var(--font-text); font-size: 1.2rem; font-weight: 700; line-height: 1.3; margin: 2rem 0 0.5rem; }
+    p { margin: 0.75rem 0; }
+    .lede { font-size: 1.15rem; }
+    .answer { font-size: 1.3rem; font-weight: 600; line-height: 1.45; }
+    figcaption { font-size: 0.95rem; font-weight: 400; line-height: 1.45; margin-top: 0.6rem; }
+    code { font-size: 0.92em; background: var(--surface); padding: 0.05em 0.3em; border-radius: 3px; }
+    #status { margin-top: 1.5rem; }
+    footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--grid); font-size: 0.95rem; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 1rem; }
+    th, td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+    th { font-weight: 700; border-bottom: 2px solid var(--text); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tr.top td { font-weight: 700; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    .table-wrap table { margin-top: 0; min-width: 100%; }
+
+    /* Charts. Only our own charts (inside figures) are sized here, so Leaflet's controls keep their size. */
     figure { margin: 1.5rem 0 0; }
-    figcaption { font-size: 0.9rem; margin-top: 0.5rem; }
-    svg:not(.leaflet-zoom-animated) { display: block; width: 100%; height: auto; }
-    svg text { fill: CanvasText; font-size: 14px; font-variant-numeric: tabular-nums; }
-    svg .axis { stroke: CanvasText; stroke-width: 1; }
-    svg .bar { fill: #4a6fa5; }
-    svg .bar.hl { fill: #c2410c; }
-    svg .bar.neg { fill: #2f7d6d; }
-    svg .bar.neg.hl { fill: #c2410c; }
-    svg .stick { stroke: #4a6fa5; stroke-width: 2; }
-    svg .stick.hl { stroke: #c2410c; }
-    svg .dot { fill: #4a6fa5; }
-    svg .dot.hl { fill: #c2410c; }
-    svg .slope { stroke: #4a6fa5; stroke-width: 2; fill: none; }
-    svg .slope.hl { stroke: #c2410c; stroke-width: 3; }
-    svg .bar.quiet { fill: #9db0c6; }
-    svg .marker { stroke: #c2410c; stroke-width: 2; }
+    figure svg { display: block; width: 100%; height: auto; }
+    figure svg text { fill: var(--text); font-family: var(--font-text); font-size: 14px; font-variant-numeric: tabular-nums; }
+    figure svg .axis { stroke: var(--text); stroke-width: 1; }
+    figure svg .bar, figure svg .bar.quiet, figure svg .bar.neg { fill: var(--quiet); }
+    figure svg .bar.hl, figure svg .bar.neg.hl { fill: var(--accent); }
+    figure svg .stick { stroke: var(--quiet); stroke-width: 2; }
+    figure svg .stick.hl { stroke: var(--accent); }
+    figure svg .dot { fill: var(--quiet); }
+    figure svg .dot.hl { fill: var(--accent); }
+    figure svg .slope { stroke: var(--quiet); stroke-width: 2; fill: none; }
+    figure svg .slope.hl { stroke: var(--accent); stroke-width: 3; }
+    figure svg .marker { stroke: var(--accent); stroke-width: 2; }
+
+    /* Controls: selects, number inputs and the range slider share one look. */
     .controls { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end; margin: 1.25rem 0; }
-    .controls label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
-    .controls input, .controls select {
-      font: inherit;
-      padding: 0.4rem 0.5rem;
-      min-width: 12rem;
-      color: CanvasText;
-      background: Field;
-      border: 1px solid CanvasText;
+    .controls label { display: block; font-weight: 600; font-size: 0.98rem; margin-bottom: 0.3rem; }
+    select, input[type=number] {
+      font: inherit; font-size: 1rem; color: var(--text); background: var(--bg);
+      min-width: 12rem; min-height: 2.5rem; padding: 0.4rem 0.6rem;
+      border: 1.5px solid var(--control-border); border-radius: 4px;
     }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
-    .tile { border: 1px solid #8884; padding: 0.75rem 1rem; margin: 0; }
-    .tile dt { font-weight: 600; }
-    .tile dd { margin: 0.25rem 0 0; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-    h3 { margin-top: 2rem; }
-    th button {
-      font: inherit;
-      font-weight: 600;
-      color: CanvasText;
-      background: none;
-      border: 0;
-      padding: 0;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    th button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
-    th button svg { width: 1rem; height: 1rem; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    th button svg .off { stroke: CanvasText; opacity: 0.4; }
-    th button svg .on { stroke: CanvasText; }
-    fieldset.filter-group { border: 1px solid #8884; padding: 0.75rem 1rem 0.5rem; margin: 1rem 0; min-width: 0; }
-    fieldset.filter-group legend { font-weight: 600; padding: 0 0.3rem; }
+    select:hover, input[type=number]:hover { border-color: var(--text); background: var(--surface); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    fieldset.filter-group { border: 1px solid var(--grid); background: var(--surface); padding: 0.75rem 1rem 0.5rem; margin: 1rem 0; min-width: 0; border-radius: 4px; }
+    fieldset.filter-group legend { font-weight: 700; padding: 0 0.3rem; }
     .dual { position: relative; height: 2.5rem; margin: 0.5rem 0 0; }
-    .dual .track { position: absolute; left: 0; right: 0; top: 1.1rem; height: 4px; background: #8884; border-radius: 2px; }
-    .dual .fill { position: absolute; top: 1.1rem; height: 4px; background: #4a6fa5; border-radius: 2px; }
+    .dual .track { position: absolute; left: 0; right: 0; top: 1.1rem; height: 4px; background: var(--grid); border-radius: 2px; }
+    .dual .fill { position: absolute; top: 1.1rem; height: 4px; background: var(--quiet); border-radius: 2px; }
     .dual input[type=range] {
       position: absolute; left: 0; top: 0; width: 100%; height: 2.5rem; margin: 0;
       pointer-events: none; appearance: none; -webkit-appearance: none; background: transparent;
@@ -88,40 +122,52 @@
     .dual input[type=range]::-moz-range-track { background: transparent; }
     .dual input[type=range]::-webkit-slider-thumb {
       pointer-events: auto; -webkit-appearance: none; appearance: none;
-      width: 1.1rem; height: 1.1rem; border-radius: 50%; margin-top: 0.7rem;
-      background: CanvasText; border: 2px solid Canvas; cursor: pointer;
+      width: 1.2rem; height: 1.2rem; border-radius: 50%; margin-top: 0.6rem;
+      background: var(--text); border: 2px solid var(--bg); cursor: pointer;
     }
     .dual input[type=range]::-moz-range-thumb {
-      pointer-events: auto; width: 1.1rem; height: 1.1rem; border-radius: 50%;
-      background: CanvasText; border: 2px solid Canvas; cursor: pointer;
+      pointer-events: auto; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+      background: var(--text); border: 2px solid var(--bg); cursor: pointer;
     }
-    .dual input[type=range]:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
-    #ex-map { height: 380px; width: 100%; margin: 0.5rem 0; border: 1px solid #8884; }
+    .dual input[type=range]:hover::-webkit-slider-thumb { background: var(--accent); }
+    .dual input[type=range]:hover::-moz-range-thumb { background: var(--accent); }
+    .dual input[type=range]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+    .tile { border: 1px solid var(--grid); background: var(--surface); padding: 0.75rem 1rem; margin: 0; border-radius: 4px; }
+    .tile dt { font-weight: 600; }
+    .tile dd { margin: 0.25rem 0 0; font-family: var(--font-head); font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #ex-map { height: 380px; width: 100%; margin: 0.5rem 0; border: 1px solid var(--grid); border-radius: 4px; }
     .map-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
-    .map-head button, .link-button {
-      font: inherit; padding: 0.35rem 0.75rem; color: CanvasText; background: Field;
-      border: 1px solid CanvasText; cursor: pointer;
+
+    /* Buttons, including sort headers and the dark-mode toggle. */
+    button {
+      font: inherit; font-weight: 600; color: var(--text); background: var(--surface);
+      min-height: 2.5rem; padding: 0.4rem 0.9rem; cursor: pointer;
+      border: 1.5px solid var(--control-border); border-radius: 4px;
     }
-    #status { margin-top: 1.5rem; }
-    footer { margin-top: 3rem; font-size: 0.875rem; }
-    :root[data-theme="light"] { color-scheme: light; }
-    :root[data-theme="dark"] { color-scheme: dark; }
+    button:hover { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+    th button {
+      min-height: 0; padding: 0; border: 0; border-radius: 0; background: none;
+      display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700;
+    }
+    th button:hover { color: var(--accent); background: none; text-decoration: underline; text-underline-offset: 3px; }
+    th button svg { width: 1rem; height: 1rem; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    th button svg .off { stroke: var(--text); opacity: 0.35; }
+    th button svg .on { stroke: var(--text); }
+    .theme-toggle[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .theme-toggle[aria-pressed="true"]:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .top-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
-    .theme-toggle {
-      font: inherit; padding: 0.35rem 0.75rem; color: CanvasText; background: Field;
-      border: 1px solid CanvasText; cursor: pointer;
-    }
-    .theme-toggle[aria-pressed="true"] { background: CanvasText; color: Canvas; }
-    .theme-toggle:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
-    .table-wrap { overflow-x: auto; margin-top: 1rem; }
-    .table-wrap table { margin-top: 0; min-width: 100%; }
+
+    /* Map theme: in dark mode the OpenStreetMap tiles are inverted. */
     :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg); }
     :root[data-theme="dark"] .leaflet-container { background: #1b1f24; }
     :root[data-theme="dark"] .leaflet-bar a,
     :root[data-theme="dark"] .leaflet-control-attribution { background: #262b31; color: #f2f2f2; }
+
     @media (max-width: 40rem) {
-      body { padding: 1.5rem 0.75rem; }
-      h1 { font-size: 1.6rem; }
+      body { padding: 1.5rem 0.9rem; font-size: 1rem; }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.55rem; }
       .controls { flex-direction: column; align-items: stretch; gap: 0.9rem; }
       .controls > div { width: 100%; }
       .controls input, .controls select { min-width: 0; width: 100%; box-sizing: border-box; }
@@ -621,6 +667,7 @@
     function applyTheme(t) {
       document.documentElement.dataset.theme = t;
       document.getElementById("theme-toggle").setAttribute("aria-pressed", String(t === "dark"));
+      document.dispatchEvent(new Event("themechange"));
     }
     applyTheme(savedTheme() || (systemDark.matches ? "dark" : "light"));
     document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -1736,7 +1783,9 @@
         // Map of cities. Each marker sits at the median latitude and longitude of that city's sales.
         let leafletMap = null, mapReady = false;
         const cityMarkers = new Map();
-        const QUIET_FILL = "#4a6fa5", ACCENT_FILL = "#c2410c";
+        // Marker colours come from the palette, so they follow light and dark mode.
+        const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        let lastMapState = null;
         function initMap() {
           const msg = exEl("ex-map-message");
           if (typeof L === "undefined") {
@@ -1766,7 +1815,7 @@
           if (places.length) leafletMap.fitBounds(places.map(p => p.pos), { padding: [20, 20] });
           else leafletMap.setView([39.8, -98.6], 3);
           for (const { label, pos } of places) {
-            const m = L.circleMarker(pos, { radius: 5, color: "#1d3d63", weight: 1, fillColor: QUIET_FILL, fillOpacity: 0.8 });
+            const m = L.circleMarker(pos, { radius: 5, color: cssVar("--text"), weight: 1, fillColor: cssVar("--quiet"), fillOpacity: 0.8 });
             m.bindTooltip(label);
             m.on("click", () => chooseCityFromMap(label));
             m.addTo(leafletMap);
@@ -1787,6 +1836,7 @@
         // Size and colour each marker by its number of matching sales.
         function updateMap(list, f) {
           if (!mapReady) return;
+          lastMapState = { list, f };
           const counts = new Map();
           for (const r of list) counts.set(r.label, (counts.get(r.label) || 0) + 1);
           const max = Math.max(1, ...counts.values());
@@ -1794,13 +1844,15 @@
             const n = counts.get(label) || 0;
             const selected = f.city === label;
             m.setRadius(n ? 5 + 22 * Math.sqrt(n / max) : 3);
-            m.setStyle({ fillColor: selected ? ACCENT_FILL : QUIET_FILL, fillOpacity: n ? 0.8 : 0.3 });
+            m.setStyle({ color: cssVar("--text"), fillColor: selected ? cssVar("--accent") : cssVar("--quiet"), fillOpacity: n ? 0.8 : 0.3 });
             m.setTooltipContent(label + ": " + fmtInt.format(n) + (n === 1 ? " sale" : " sales"));
           }
           exEl("ex-map-message").textContent = list.length
             ? "Marker size shows the number of sales that match the filters."
             : "No sales match these filters, so every marker is small.";
         }
+        // Re-colour the markers when the theme changes.
+        document.addEventListener("themechange", () => { if (lastMapState) updateMap(lastMapState.list, lastMapState.f); });
         exEl("ex-map-clear").addEventListener("click", () => {
           exEl("ex-city").value = "all";
           renderExplore();
