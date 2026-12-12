@@ -730,7 +730,10 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>P2. Placeholder</h3>
+      <h3>P2. Working with a coding agent</h3>
+      <p>For this project I directed Claude Code through a separate Claude chat, which I also used to check every answer, with my instructor’s approval. The agent was much faster than a notebook. In a few hours it built all ten questions, the interactive Q7–Q10 controls, the map, the filters and three design rounds. That work would have taken me many days in pandas and SQL.</p>
+      <p>The speed came with less control. I could not read every line of the JavaScript the agent wrote, so I only trusted a number after it matched an independent calculation. That checking caught real problems. The agent’s own Python check found that Q2 first showed Athens, GA at 0.3% instead of 32.8%, because the gap was stored as a fraction. Other rounds caught a broken sort icon, the typo “18 citys” and a “$NaN” in P1. A Leaflet attribution flag blown up into a large block only showed up when I checked the live site. The agent was also a useful second pair of eyes: it flagged the $81,510,000 Athens sale, a 3-bedroom listing with 121,392 sq ft, as a likely data-entry error.</p>
+      <p>Even so, I prefer pandas and SQL. When I write the code myself, I can trace every number back to the exact filter and step that produced it. With the agent, I can see the result but not the reasoning behind each line. My ideal workflow is to do the analysis myself in a notebook, and use an agent to cross-check my numbers and build the presentation layer.</p>
     </section>
 
     <section id="method" class="card" aria-labelledby="method-title" hidden>
