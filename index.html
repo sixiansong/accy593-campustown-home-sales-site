@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>College-Town Home Sales</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root { color-scheme: light dark; }
     body {
@@ -27,7 +29,7 @@
     tr.top td { font-weight: 700; }
     figure { margin: 1.5rem 0 0; }
     figcaption { font-size: 0.9rem; margin-top: 0.5rem; }
-    svg { display: block; width: 100%; height: auto; }
+    svg:not(.leaflet-zoom-animated) { display: block; width: 100%; height: auto; }
     svg text { fill: CanvasText; font-size: 14px; font-variant-numeric: tabular-nums; }
     svg .axis { stroke: CanvasText; stroke-width: 1; }
     svg .bar { fill: #4a6fa5; }
@@ -72,6 +74,33 @@
     th button svg { width: 1rem; height: 1rem; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
     th button svg .off { stroke: #8888; }
     th button svg .on { stroke: CanvasText; }
+    fieldset.filter-group { border: 1px solid #8884; padding: 0.75rem 1rem 0.5rem; margin: 1rem 0; min-width: 0; }
+    fieldset.filter-group legend { font-weight: 600; padding: 0 0.3rem; }
+    .dual { position: relative; height: 2.5rem; margin: 0.5rem 0 0; }
+    .dual .track { position: absolute; left: 0; right: 0; top: 1.1rem; height: 4px; background: #8884; border-radius: 2px; }
+    .dual .fill { position: absolute; top: 1.1rem; height: 4px; background: #4a6fa5; border-radius: 2px; }
+    .dual input[type=range] {
+      position: absolute; left: 0; top: 0; width: 100%; height: 2.5rem; margin: 0;
+      pointer-events: none; appearance: none; -webkit-appearance: none; background: transparent;
+    }
+    .dual input[type=range]::-webkit-slider-runnable-track { background: transparent; height: 2.5rem; }
+    .dual input[type=range]::-moz-range-track { background: transparent; }
+    .dual input[type=range]::-webkit-slider-thumb {
+      pointer-events: auto; -webkit-appearance: none; appearance: none;
+      width: 1.1rem; height: 1.1rem; border-radius: 50%; margin-top: 0.7rem;
+      background: CanvasText; border: 2px solid Canvas; cursor: pointer;
+    }
+    .dual input[type=range]::-moz-range-thumb {
+      pointer-events: auto; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+      background: CanvasText; border: 2px solid Canvas; cursor: pointer;
+    }
+    .dual input[type=range]:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+    #ex-map { height: 380px; width: 100%; margin: 0.5rem 0; border: 1px solid #8884; }
+    .map-head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+    .map-head button, .link-button {
+      font: inherit; padding: 0.35rem 0.75rem; color: CanvasText; background: Field;
+      border: 1px solid CanvasText; cursor: pointer;
+    }
     #status { margin-top: 1.5rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; }
   </style>
@@ -396,6 +425,53 @@
           <select id="ex-price"></select>
         </div>
       </div>
+      <fieldset class="filter-group">
+        <legend>Living area (sq ft)</legend>
+        <div class="dual" id="ex-sqft-dual">
+          <div class="track"></div>
+          <div class="fill" id="ex-sqft-fill"></div>
+          <input type="range" id="ex-sqft-lo" min="0" max="20000" step="10" value="0" aria-label="Lowest living area, sq ft">
+          <input type="range" id="ex-sqft-hi" min="0" max="20000" step="10" value="20000" aria-label="Highest living area, sq ft">
+        </div>
+        <div class="controls">
+          <div>
+            <label for="ex-sqft-min">Minimum (sq ft)</label>
+            <input id="ex-sqft-min" type="number" min="0" max="20000" step="10" value="0">
+          </div>
+          <div>
+            <label for="ex-sqft-max">Maximum (sq ft)</label>
+            <input id="ex-sqft-max" type="number" min="0" max="20000" step="10" value="20000">
+          </div>
+        </div>
+        <p id="ex-sqft-note"></p>
+      </fieldset>
+
+      <fieldset class="filter-group">
+        <legend>Home features</legend>
+        <p>“Unknown” matches homes where the source left the feature blank. A blank is never counted as No.</p>
+        <div class="controls">
+          <div>
+            <label for="ex-garage">Garage</label>
+            <select id="ex-garage"></select>
+          </div>
+          <div>
+            <label for="ex-basement">Basement</label>
+            <select id="ex-basement"></select>
+          </div>
+          <div>
+            <label for="ex-fireplace">Fireplace</label>
+            <select id="ex-fireplace"></select>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="map-head">
+        <p>Click a city on the map to select it. Click it again, or use the button, to show all cities.</p>
+        <button type="button" id="ex-map-clear">Show all cities</button>
+      </div>
+      <div id="ex-map" role="region" aria-label="Map of cities. Marker size shows the number of matching sales."></div>
+      <p id="ex-map-message"></p>
+
       <p class="answer" id="ex-message" aria-live="polite"></p>
       <dl class="tiles">
         <div class="tile"><dt>Median sale price</dt><dd id="ex-med-price">—</dd></div>
@@ -406,8 +482,8 @@
 
       <h3>Compare two areas</h3>
       <p>
-        The comparison uses the year, bedroom and price filters above. The campus area or city filter is
-        replaced by the two choices below.
+        The comparison uses every filter above except the campus area and city filters, which the two
+        choices below replace.
       </p>
       <div class="controls">
         <div>
@@ -724,12 +800,16 @@
         const col = name => header.indexOf(name);
         const names = ["listing_id", "address_street", "city", "state", "beds", "living_area_sqft",
                        "sale_price", "university", "sale_date", "list_date", "contract_date", "tax_annual_amount",
-                       "miles_to_campus"];
+                       "miles_to_campus", "latitude", "longitude", "has_garage", "has_basement", "has_fireplace"];
         for (const n of names) if (col(n) < 0) throw new Error("Missing column " + n);
         const iAddr = col("address_street"), iCity = col("city"), iState = col("state");
         const iBeds = col("beds"), iSqft = col("living_area_sqft"), iPrice = col("sale_price");
         const iUni = col("university"), iSale = col("sale_date"), iList = col("list_date");
         const iContract = col("contract_date"), iTax = col("tax_annual_amount"), iMiles = col("miles_to_campus");
+        const iLat = col("latitude"), iLng = col("longitude");
+        const iGar = col("has_garage"), iBas = col("has_basement"), iFire = col("has_fireplace");
+        // A 0/1 flag as 1 (yes), 0 (no), or NaN (blank = unknown).
+        const flag = s => { const t = s.trim(); return t === "1" ? 1 : t === "0" ? 0 : NaN; };
 
         const records = [];           // one entry per sale, used by Q7 to Q10
         const groups = new Map();     // city, state -> sales
@@ -759,6 +839,12 @@
             valid: price >= MIN_PRICE && price <= MAX_PRICE,
             beds: num(r[iBeds]),
             miles: num(r[iMiles]),
+            sqft: num(r[iSqft]),
+            lat: num(r[iLat]),
+            lng: num(r[iLng]),
+            garage: flag(r[iGar]),
+            basement: flag(r[iBas]),
+            fireplace: flag(r[iFire]),
             days: DATE_RE.test(ld) && DATE_RE.test(cd) ? dayNumber(cd) - dayNumber(ld) : NaN,
             year: hasSaleDate ? Number(sd.slice(0, 4)) : NaN,
             month: hasSaleDate ? Number(sd.slice(5, 7)) : NaN
@@ -1161,6 +1247,41 @@
         setOptions(exEl("ex-beds"), [["all", "All bedroom counts"], ...bedValues.map(b => [String(b), b + (b === 1 ? " bedroom" : " bedrooms")])]);
         setOptions(exEl("ex-price"), Object.entries(PRICE_BUCKETS).map(([k, b]) => [k, b.label]));
         setOptions(exEl("ex-cmp-type"), [["campus", "Two campus areas"], ["city", "Two cities"]]);
+        const FEATURE_CHOICES = [["any", "Any"], ["yes", "Yes"], ["no", "No"], ["unknown", "Unknown"]];
+        for (const id of ["ex-garage", "ex-basement", "ex-fireplace"]) setOptions(exEl(id), FEATURE_CHOICES);
+
+        // Living area range: two sliders and two number inputs, all kept in step.
+        const sqftEls = { lo: exEl("ex-sqft-lo"), hi: exEl("ex-sqft-hi"), minIn: exEl("ex-sqft-min"), maxIn: exEl("ex-sqft-max") };
+        function setSqft(lo, hi, from) {
+          lo = Math.min(Math.max(Math.round(lo), 0), SQFT_LIMIT);
+          hi = Math.min(Math.max(Math.round(hi), 0), SQFT_LIMIT);
+          if (lo > hi) { if (from === "lo" || from === "minIn") hi = lo; else lo = hi; }
+          exSqft = { lo, hi };
+          if (from !== "lo") sqftEls.lo.value = String(lo);
+          if (from !== "hi") sqftEls.hi.value = String(hi);
+          if (from !== "minIn") sqftEls.minIn.value = String(lo);
+          if (from !== "maxIn") sqftEls.maxIn.value = String(hi);
+          const pctLo = lo / SQFT_LIMIT * 100, pctHi = hi / SQFT_LIMIT * 100;
+          const fill = exEl("ex-sqft-fill");
+          fill.style.left = pctLo + "%";
+          fill.style.width = (pctHi - pctLo) + "%";
+          const f = readFilters();
+          exEl("ex-sqft-note").textContent = sqftNarrowed(f)
+            ? "The living area range is narrowed, so homes with a blank or 0 living area are left out. "
+              + "The top of the scale means no upper limit."
+            : "The living area range is the full extent, so every home is included, including homes with a blank or 0 living area.";
+        }
+        sqftEls.lo.addEventListener("input", () => { setSqft(Number(sqftEls.lo.value), exSqft.hi, "lo"); renderExplore(); writeUrl(); });
+        sqftEls.hi.addEventListener("input", () => { setSqft(exSqft.lo, Number(sqftEls.hi.value), "hi"); renderExplore(); writeUrl(); });
+        for (const [el, from] of [[sqftEls.minIn, "minIn"], [sqftEls.maxIn, "maxIn"]]) {
+          el.addEventListener("input", () => {
+            if (el.value.trim() === "") return;
+            const v = Number(el.value);
+            if (!Number.isFinite(v)) return;
+            setSqft(from === "minIn" ? v : exSqft.lo, from === "maxIn" ? v : exSqft.hi, from);
+            renderExplore(); writeUrl();
+          });
+        }
 
         const CMP_DEFAULTS = {
           campus: ["University of Illinois Urbana-Champaign", "University of Michigan"],
@@ -1178,25 +1299,50 @@
         }
 
         // Filter settings. Each filter has an "all" choice, which applies no restriction.
+        // Living area: the slider runs from 0 to SQFT_LIMIT. At SQFT_LIMIT the top handle means no upper limit.
+        const SQFT_LIMIT = 20000;
+        let exSqft = { lo: 0, hi: SQFT_LIMIT };
+        const sqftNarrowed = f => f.lo > 0 || f.hi < SQFT_LIMIT;
+
         const readFilters = () => ({
           campus: exEl("ex-campus").value,
           city: exEl("ex-city").value,
           year: exEl("ex-year").value,
           beds: exEl("ex-beds").value,
-          price: exEl("ex-price").value
+          price: exEl("ex-price").value,
+          lo: exSqft.lo,
+          hi: exSqft.hi,
+          garage: exEl("ex-garage").value,
+          basement: exEl("ex-basement").value,
+          fireplace: exEl("ex-fireplace").value
         });
+
+        // A feature choice ("any", "yes", "no", "unknown") against a 1, 0 or NaN (blank) value.
+        const featureMatches = (v, choice) =>
+          choice === "any" ||
+          (choice === "yes" && v === 1) ||
+          (choice === "no" && v === 0) ||
+          (choice === "unknown" && Number.isNaN(v));
 
         // Records that pass the valid-price scope and the chosen filters.
         // Keys in `ignore` (campus, city) are not applied.
         function filterRecords(f, ignore = []) {
           const b = PRICE_BUCKETS[f.price];
+          const narrowed = sqftNarrowed(f);
           return records.filter(r =>
             r.valid &&
             r.price >= b.lo && r.price <= b.hi &&
             (ignore.includes("campus") || f.campus === "all" || r.campus === f.campus) &&
             (ignore.includes("city") || f.city === "all" || r.label === f.city) &&
             (f.year === "all" || r.year === Number(f.year)) &&
-            (f.beds === "all" || r.beds === Number(f.beds)));
+            (f.beds === "all" || r.beds === Number(f.beds)) &&
+            // Blank and 0 living areas are left out only while the range is narrowed.
+            (!narrowed || r.sqft > 0) &&
+            (f.lo <= 0 || r.sqft >= f.lo) &&
+            (f.hi >= SQFT_LIMIT || r.sqft <= f.hi) &&
+            featureMatches(r.garage, f.garage) &&
+            featureMatches(r.basement, f.basement) &&
+            featureMatches(r.fireplace, f.fireplace));
         }
 
         // Key numbers for a set of records. NaN means no value (no sales with that data).
@@ -1252,6 +1398,8 @@
           const f = readFilters();
           const p = new URLSearchParams({
             campus: f.campus, city: f.city, year: f.year, beds: f.beds, price: f.price,
+            lamin: String(f.lo), lamax: String(f.hi),
+            garage: f.garage, basement: f.basement, fireplace: f.fireplace,
             cmp: exEl("ex-cmp-type").value,
             a: exEl("ex-cmp-a").value, b: exEl("ex-cmp-b").value,
             sort: exSort.key, dir: exSort.dir
@@ -1263,6 +1411,7 @@
           const f = readFilters();
           const list = filterRecords(f);
           const s = summarize(list);
+          updateMap(list, f);
           const msg = exEl("ex-message");
           msg.textContent = list.length ? "" : "No sales match these filters. Try changing one of them.";
           exEl("ex-med-price").textContent = cellMoney(s.med);
@@ -1354,6 +1503,12 @@
         };
         restore("ex-campus", "campus"); restore("ex-city", "city"); restore("ex-year", "year");
         restore("ex-beds", "beds"); restore("ex-price", "price");
+        restore("ex-garage", "garage"); restore("ex-basement", "basement"); restore("ex-fireplace", "fireplace");
+        const numParam = (name, fallback) => {
+          const v = Number(params.get(name));
+          return params.get(name) !== null && Number.isFinite(v) ? v : fallback;
+        };
+        setSqft(numParam("lamin", 0), numParam("lamax", SQFT_LIMIT), "none");
         const cmpType = params.get("cmp") === "city" ? "city" : "campus";
         exEl("ex-cmp-type").value = cmpType;
         setCompareOptions(cmpType, params.get("a"), params.get("b"));
@@ -1361,7 +1516,81 @@
           exSort = { key: params.get("sort"), dir: params.get("dir") === "asc" ? "asc" : "desc" };
         }
 
-        const exploreControls = ["ex-campus", "ex-city", "ex-year", "ex-beds", "ex-price"];
+        // Map of cities. Each marker sits at the median latitude and longitude of that city's sales.
+        let leafletMap = null, mapReady = false;
+        const cityMarkers = new Map();
+        const QUIET_FILL = "#4a6fa5", ACCENT_FILL = "#c2410c";
+        function initMap() {
+          const msg = exEl("ex-map-message");
+          if (typeof L === "undefined") {
+            msg.textContent = "The map could not load. Use the City filter instead.";
+            return;
+          }
+          const coords = new Map();
+          for (const r of records) {
+            if (Number.isNaN(r.lat) || Number.isNaN(r.lng)) continue;
+            if (!coords.has(r.label)) coords.set(r.label, { lat: [], lng: [] });
+            coords.get(r.label).lat.push(r.lat);
+            coords.get(r.label).lng.push(r.lng);
+          }
+          leafletMap = L.map("ex-map", { scrollWheelZoom: false });
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          }).addTo(leafletMap);
+          const places = [];
+          for (const label of cityLabels) {
+            const c = coords.get(label);
+            if (!c) continue;
+            places.push({ label, pos: [median(c.lat.sort(asc)), median(c.lng.sort(asc))] });
+          }
+          // Set the view before adding markers. Otherwise Leaflet sizes its marker layer to 0 x 0
+          // and the markers cannot be clicked.
+          if (places.length) leafletMap.fitBounds(places.map(p => p.pos), { padding: [20, 20] });
+          else leafletMap.setView([39.8, -98.6], 3);
+          for (const { label, pos } of places) {
+            const m = L.circleMarker(pos, { radius: 5, color: "#1d3d63", weight: 1, fillColor: QUIET_FILL, fillOpacity: 0.8 });
+            m.bindTooltip(label);
+            m.on("click", () => chooseCityFromMap(label));
+            m.addTo(leafletMap);
+            cityMarkers.set(label, m);
+          }
+          window.addEventListener("resize", () => leafletMap && leafletMap.invalidateSize());
+          mapReady = true;
+        }
+
+        // Clicking a city selects it in the City filter; clicking the selected city again clears the filter.
+        function chooseCityFromMap(label) {
+          const sel = exEl("ex-city");
+          sel.value = sel.value === label ? "all" : label;
+          renderExplore();
+          writeUrl();
+        }
+
+        // Size and colour each marker by its number of matching sales.
+        function updateMap(list, f) {
+          if (!mapReady) return;
+          const counts = new Map();
+          for (const r of list) counts.set(r.label, (counts.get(r.label) || 0) + 1);
+          const max = Math.max(1, ...counts.values());
+          for (const [label, m] of cityMarkers) {
+            const n = counts.get(label) || 0;
+            const selected = f.city === label;
+            m.setRadius(n ? 5 + 22 * Math.sqrt(n / max) : 3);
+            m.setStyle({ fillColor: selected ? ACCENT_FILL : QUIET_FILL, fillOpacity: n ? 0.8 : 0.3 });
+            m.setTooltipContent(label + ": " + fmtInt.format(n) + (n === 1 ? " sale" : " sales"));
+          }
+          exEl("ex-map-message").textContent = list.length
+            ? "Marker size shows the number of sales that match the filters."
+            : "No sales match these filters, so every marker is small.";
+        }
+        exEl("ex-map-clear").addEventListener("click", () => {
+          exEl("ex-city").value = "all";
+          renderExplore();
+          writeUrl();
+        });
+
+        const exploreControls = ["ex-campus", "ex-city", "ex-year", "ex-beds", "ex-price", "ex-garage", "ex-basement", "ex-fireplace"];
         for (const id of exploreControls) {
           exEl(id).addEventListener("input", () => { renderExplore(); writeUrl(); });
           exEl(id).addEventListener("change", () => { renderExplore(); writeUrl(); });
@@ -1382,6 +1611,8 @@
         for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "explore", "method"]) {
           document.getElementById(id).hidden = false;
         }
+        initMap();
+        renderExplore();
       })
       .catch(err => {
         document.getElementById("status").textContent =
