@@ -51,6 +51,27 @@
       background: Field;
       border: 1px solid CanvasText;
     }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+    .tile { border: 1px solid #8884; padding: 0.75rem 1rem; margin: 0; }
+    .tile dt { font-weight: 600; }
+    .tile dd { margin: 0.25rem 0 0; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+    h3 { margin-top: 2rem; }
+    th button {
+      font: inherit;
+      font-weight: 600;
+      color: CanvasText;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    th button:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+    th button svg { width: 1rem; height: 1rem; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    th button svg .off { stroke: #8888; }
+    th button svg .on { stroke: CanvasText; }
     #status { margin-top: 1.5rem; }
     footer { margin-top: 3rem; font-size: 0.875rem; }
   </style>
@@ -346,6 +367,93 @@
       </table>
     </section>
 
+    <section id="explore" aria-labelledby="explore-title" hidden>
+      <h2 id="explore-title">Explore the sales</h2>
+      <p>
+        Filters here change only this section. Every number in it uses valid prices only:
+        sale prices from <span data-fill="min"></span> to <span data-fill="max"></span>, inclusive.
+        Your settings are saved in the page address, so a copied link opens the same view.
+      </p>
+      <div class="controls">
+        <div>
+          <label for="ex-campus">Campus area</label>
+          <select id="ex-campus"></select>
+        </div>
+        <div>
+          <label for="ex-city">City</label>
+          <select id="ex-city"></select>
+        </div>
+        <div>
+          <label for="ex-year">Year of sale</label>
+          <select id="ex-year"></select>
+        </div>
+        <div>
+          <label for="ex-beds">Bedrooms</label>
+          <select id="ex-beds"></select>
+        </div>
+        <div>
+          <label for="ex-price">Price range</label>
+          <select id="ex-price"></select>
+        </div>
+      </div>
+      <p class="answer" id="ex-message" aria-live="polite"></p>
+      <dl class="tiles">
+        <div class="tile"><dt>Median sale price</dt><dd id="ex-med-price">—</dd></div>
+        <div class="tile"><dt>Number of sales</dt><dd id="ex-count">—</dd></div>
+        <div class="tile"><dt>Median days on market</dt><dd id="ex-med-days">—</dd></div>
+        <div class="tile"><dt>Median distance to campus</dt><dd id="ex-med-miles">—</dd></div>
+      </dl>
+
+      <h3>Compare two areas</h3>
+      <p>
+        The comparison uses the year, bedroom and price filters above. The campus area or city filter is
+        replaced by the two choices below.
+      </p>
+      <div class="controls">
+        <div>
+          <label for="ex-cmp-type">Compare</label>
+          <select id="ex-cmp-type">
+            <option value="campus">Two campus areas</option>
+            <option value="city">Two cities</option>
+          </select>
+        </div>
+        <div>
+          <label for="ex-cmp-a">First</label>
+          <select id="ex-cmp-a"></select>
+        </div>
+        <div>
+          <label for="ex-cmp-b">Second</label>
+          <select id="ex-cmp-b"></select>
+        </div>
+      </div>
+      <p id="ex-cmp-message"></p>
+      <table id="ex-cmp-table">
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col" class="num" id="ex-cmp-head-a"></th>
+            <th scope="col" class="num" id="ex-cmp-head-b"></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <h3>Results by city</h3>
+      <p id="ex-table-note"></p>
+      <table id="ex-table">
+        <thead>
+          <tr>
+            <th scope="col" data-key="label" aria-sort="none"><button type="button" data-key="label">City</button></th>
+            <th scope="col" data-key="n" class="num" aria-sort="none"><button type="button" data-key="n">Sales</button></th>
+            <th scope="col" data-key="med" class="num" aria-sort="none"><button type="button" data-key="med">Median sale price</button></th>
+            <th scope="col" data-key="days" class="num" aria-sort="none"><button type="button" data-key="days">Median days on market</button></th>
+            <th scope="col" data-key="miles" class="num" aria-sort="none"><button type="button" data-key="miles">Median distance to campus</button></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
     <section id="method" aria-labelledby="method-title" hidden>
       <h2 id="method-title">How the numbers are computed</h2>
       <ul>
@@ -539,7 +647,8 @@
     const MONTHS = ["January", "February", "March", "April", "May", "June",
                     "July", "August", "September", "October", "November", "December"];
     const num = s => { const t = s.trim(); return t === "" ? NaN : Number(t); };
-    const countOf = (n, word) => fmtInt.format(n) + " " + word + (n === 1 ? "" : "s");
+    const countOf = (n, word) => fmtInt.format(n) + " " +
+      (word === "city" ? (n === 1 ? "city" : "cities") : word + (n === 1 ? "" : "s"));
 
     // Vertical columns, one per item. Used for months.
     function drawColumns(svg, items) {
@@ -1026,8 +1135,251 @@
         wire(["q10-campus", "q10-budget", "q10-beds"], renderQ10);
         renderQ7(); renderQ8(); renderQ9(); renderQ10();
 
+        // ---- Explore the sales: own filters, comparison and sortable table ----
+        // Non-overlapping price buckets; each is inclusive at both ends, and all sit inside the price scope.
+        const PRICE_BUCKETS = {
+          all: { label: "All prices", lo: MIN_PRICE, hi: MAX_PRICE },
+          b1: { label: "$10,000 to $199,999", lo: 10000, hi: 199999 },
+          b2: { label: "$200,000 to $399,999", lo: 200000, hi: 399999 },
+          b3: { label: "$400,000 to $599,999", lo: 400000, hi: 599999 },
+          b4: { label: "$600,000 to $999,999", lo: 600000, hi: 999999 },
+          b5: { label: "$1,000,000 to $5,000,000", lo: 1000000, hi: 5000000 }
+        };
+        const bedValues = [...new Set(records.map(r => r.beds).filter(b => !Number.isNaN(b)))].sort(asc);
+        const exEl = id => document.getElementById(id);
+
+        // Fill a select with [value, label] pairs, keeping the first "all" choice.
+        const setOptions = (sel, pairs) => {
+          sel.replaceChildren();
+          for (const [v, l] of pairs) sel.add(new Option(l, v));
+        };
+        const hasOption = (sel, v) => Array.from(sel.options).some(o => o.value === v);
+
+        setOptions(exEl("ex-campus"), [["all", "All campus areas"], ...campusNames.map(n => [n, n])]);
+        setOptions(exEl("ex-city"), [["all", "All cities"], ...cityLabels.map(n => [n, n])]);
+        setOptions(exEl("ex-year"), [["all", "All years"], ...yearsWithSales.map(y => [String(y), String(y)])]);
+        setOptions(exEl("ex-beds"), [["all", "All bedroom counts"], ...bedValues.map(b => [String(b), b + (b === 1 ? " bedroom" : " bedrooms")])]);
+        setOptions(exEl("ex-price"), Object.entries(PRICE_BUCKETS).map(([k, b]) => [k, b.label]));
+        setOptions(exEl("ex-cmp-type"), [["campus", "Two campus areas"], ["city", "Two cities"]]);
+
+        const CMP_DEFAULTS = {
+          campus: ["University of Illinois Urbana-Champaign", "University of Michigan"],
+          city: ["Champaign, IL", "Madison, WI"]
+        };
+        // Fill the two comparison selects for the chosen type, keeping valid choices.
+        function setCompareOptions(type, a, b) {
+          const names = type === "campus" ? campusNames : cityLabels;
+          const pairs = names.map(n => [n, n]);
+          setOptions(exEl("ex-cmp-a"), pairs);
+          setOptions(exEl("ex-cmp-b"), pairs);
+          const [da, db] = CMP_DEFAULTS[type];
+          exEl("ex-cmp-a").value = names.includes(a) ? a : da;
+          exEl("ex-cmp-b").value = names.includes(b) ? b : db;
+        }
+
+        // Filter settings. Each filter has an "all" choice, which applies no restriction.
+        const readFilters = () => ({
+          campus: exEl("ex-campus").value,
+          city: exEl("ex-city").value,
+          year: exEl("ex-year").value,
+          beds: exEl("ex-beds").value,
+          price: exEl("ex-price").value
+        });
+
+        // Records that pass the valid-price scope and the chosen filters.
+        // Keys in `ignore` (campus, city) are not applied.
+        function filterRecords(f, ignore = []) {
+          const b = PRICE_BUCKETS[f.price];
+          return records.filter(r =>
+            r.valid &&
+            r.price >= b.lo && r.price <= b.hi &&
+            (ignore.includes("campus") || f.campus === "all" || r.campus === f.campus) &&
+            (ignore.includes("city") || f.city === "all" || r.label === f.city) &&
+            (f.year === "all" || r.year === Number(f.year)) &&
+            (f.beds === "all" || r.beds === Number(f.beds)));
+        }
+
+        // Key numbers for a set of records. NaN means no value (no sales with that data).
+        function summarize(list) {
+          const prices = list.map(r => r.price).sort(asc);
+          const days = list.map(r => r.days).filter(v => !Number.isNaN(v)).sort(asc);
+          const miles = list.map(r => r.miles).filter(v => !Number.isNaN(v)).sort(asc);
+          return {
+            n: list.length,
+            med: prices.length ? median(prices) : NaN,
+            days: days.length ? median(days) : NaN,
+            miles: miles.length ? median(miles) : NaN
+          };
+        }
+        const cellMoney = v => Number.isNaN(v) ? "—" : money(v);
+        const cellDays = v => Number.isNaN(v) ? "—" : oneDec(v);
+
+        // Sorting state for the results table.
+        let exSort = { key: "n", dir: "desc" };
+        const SORT_KEYS = ["label", "n", "med", "days", "miles"];
+
+        // Icon: two chevrons, the one for the current direction drawn solid.
+        const SVG_UP = "M6 14l6-6 6 6", SVG_DOWN = "M6 10l6 6 6-6";
+        function buildSortIcons() {
+          document.querySelectorAll("#ex-table th button").forEach(btn => {
+            const svg = svgEl("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+            svg.append(svgEl("path", { class: "up", d: SVG_UP }), svgEl("path", { class: "down", d: SVG_DOWN }));
+            btn.append(svg);
+          });
+        }
+        function paintSortState() {
+          document.querySelectorAll("#ex-table th").forEach(th => {
+            const key = th.dataset.key;
+            const active = key === exSort.key;
+            th.setAttribute("aria-sort", active ? (exSort.dir === "asc" ? "ascending" : "descending") : "none");
+            const up = th.querySelector("path.up"), down = th.querySelector("path.down");
+            up.setAttribute("class", "up " + (active && exSort.dir === "asc" ? "on" : "off"));
+            down.setAttribute("class", "down " + (active && exSort.dir === "desc" ? "on" : "off"));
+          });
+        }
+        document.querySelectorAll("#ex-table th button").forEach(btn => btn.addEventListener("click", () => {
+          const key = btn.dataset.key;
+          exSort = exSort.key === key
+            ? { key, dir: exSort.dir === "asc" ? "desc" : "asc" }
+            : { key, dir: "asc" };
+          renderExplore();
+          writeUrl();
+        }));
+        buildSortIcons();
+
+        // Write the current view into the address, so a copied link restores it.
+        function writeUrl() {
+          const f = readFilters();
+          const p = new URLSearchParams({
+            campus: f.campus, city: f.city, year: f.year, beds: f.beds, price: f.price,
+            cmp: exEl("ex-cmp-type").value,
+            a: exEl("ex-cmp-a").value, b: exEl("ex-cmp-b").value,
+            sort: exSort.key, dir: exSort.dir
+          });
+          history.replaceState(null, "", location.pathname + "?" + p.toString());
+        }
+
+        function renderExplore() {
+          const f = readFilters();
+          const list = filterRecords(f);
+          const s = summarize(list);
+          const msg = exEl("ex-message");
+          msg.textContent = list.length ? "" : "No sales match these filters. Try changing one of them.";
+          exEl("ex-med-price").textContent = cellMoney(s.med);
+          exEl("ex-count").textContent = fmtInt.format(s.n);
+          exEl("ex-med-days").textContent = Number.isNaN(s.days) ? "—" : oneDec(s.days) + " days";
+          exEl("ex-med-miles").textContent = Number.isNaN(s.miles) ? "—" : oneDec(s.miles) + " miles";
+
+          // City table: one row per city with at least one matching sale.
+          const byCity = new Map();
+          for (const r of list) {
+            if (!byCity.has(r.label)) byCity.set(r.label, []);
+            byCity.get(r.label).push(r);
+          }
+          let rows = [...byCity].map(([label, rs]) => ({ label, ...summarize(rs) }));
+          const { key, dir } = exSort;
+          const sign = dir === "asc" ? 1 : -1;
+          rows.sort((a, b) => {
+            if (key === "label") return sign * a.label.localeCompare(b.label);
+            const va = a[key], vb = b[key];
+            const na = Number.isNaN(va), nb = Number.isNaN(vb);
+            if (na || nb) return na === nb ? a.label.localeCompare(b.label) : (na ? 1 : -1);  // blanks last
+            return sign * (va - vb) || a.label.localeCompare(b.label);
+          });
+          const tableOn = rows.length > 0;
+          exEl("ex-table").hidden = !tableOn;
+          exEl("ex-table-note").textContent = tableOn
+            ? countOf(rows.length, "city") + " with matching sales. Click a column heading to sort; click it again to reverse."
+            : "";
+          const tbody = document.querySelector("#ex-table tbody");
+          tbody.replaceChildren();
+          for (const r of rows) {
+            const tr = document.createElement("tr");
+            [r.label, fmtInt.format(r.n), cellMoney(r.med), cellDays(r.days), Number.isNaN(r.miles) ? "—" : oneDec(r.miles)]
+              .forEach((text, j) => {
+                const td = document.createElement("td");
+                if (j > 0) td.className = "num";
+                td.textContent = text;
+                tr.appendChild(td);
+              });
+            tbody.appendChild(tr);
+          }
+          paintSortState();
+
+          // Side-by-side comparison.
+          const type = exEl("ex-cmp-type").value;
+          const a = exEl("ex-cmp-a").value, b = exEl("ex-cmp-b").value;
+          const cmpMsg = exEl("ex-cmp-message");
+          const cmpTable = exEl("ex-cmp-table");
+          if (a === b) {
+            cmpMsg.textContent = "Choose two different " + (type === "campus" ? "campus areas" : "cities") + " to compare.";
+            cmpTable.hidden = true;
+            return;
+          }
+          const base = { ...f, campus: "all", city: "all" };
+          const sideA = summarize(filterRecords(type === "campus" ? { ...base, campus: a } : { ...base, city: a }, []));
+          const sideB = summarize(filterRecords(type === "campus" ? { ...base, campus: b } : { ...base, city: b }, []));
+          const noneA = sideA.n === 0, noneB = sideB.n === 0;
+          cmpMsg.textContent = noneA || noneB
+            ? "No sales match these filters for " + [noneA && a, noneB && b].filter(Boolean).join(" or ") + "."
+            : "";
+          cmpTable.hidden = false;
+          exEl("ex-cmp-head-a").textContent = a;
+          exEl("ex-cmp-head-b").textContent = b;
+          const cmpRows = [
+            ["Number of sales", fmtInt.format(sideA.n), fmtInt.format(sideB.n)],
+            ["Median sale price", cellMoney(sideA.med), cellMoney(sideB.med)],
+            ["Median days on market", cellDays(sideA.days), cellDays(sideB.days)],
+            ["Median distance to campus (miles)", cellDays(sideA.miles), cellDays(sideB.miles)]
+          ];
+          const cmpBody = cmpTable.querySelector("tbody");
+          cmpBody.replaceChildren();
+          for (const cells of cmpRows) {
+            const tr = document.createElement("tr");
+            cells.forEach((text, j) => {
+              const td = document.createElement("td");
+              if (j > 0) td.className = "num";
+              td.textContent = text;
+              tr.appendChild(td);
+            });
+            cmpBody.appendChild(tr);
+          }
+        }
+
+        // Restore saved settings from the address, falling back to "all" for anything unknown.
+        const params = new URLSearchParams(location.search);
+        const restore = (id, param) => {
+          const v = params.get(param);
+          if (v !== null && hasOption(exEl(id), v)) exEl(id).value = v;
+        };
+        restore("ex-campus", "campus"); restore("ex-city", "city"); restore("ex-year", "year");
+        restore("ex-beds", "beds"); restore("ex-price", "price");
+        const cmpType = params.get("cmp") === "city" ? "city" : "campus";
+        exEl("ex-cmp-type").value = cmpType;
+        setCompareOptions(cmpType, params.get("a"), params.get("b"));
+        if (params.get("sort") && SORT_KEYS.includes(params.get("sort"))) {
+          exSort = { key: params.get("sort"), dir: params.get("dir") === "asc" ? "asc" : "desc" };
+        }
+
+        const exploreControls = ["ex-campus", "ex-city", "ex-year", "ex-beds", "ex-price"];
+        for (const id of exploreControls) {
+          exEl(id).addEventListener("input", () => { renderExplore(); writeUrl(); });
+          exEl(id).addEventListener("change", () => { renderExplore(); writeUrl(); });
+        }
+        exEl("ex-cmp-type").addEventListener("change", () => {
+          const t = exEl("ex-cmp-type").value;
+          setCompareOptions(t, CMP_DEFAULTS[t][0], CMP_DEFAULTS[t][1]);
+          renderExplore(); writeUrl();
+        });
+        for (const id of ["ex-cmp-a", "ex-cmp-b"]) {
+          exEl(id).addEventListener("input", () => { renderExplore(); writeUrl(); });
+          exEl(id).addEventListener("change", () => { renderExplore(); writeUrl(); });
+        }
+        renderExplore();
+        writeUrl();
+
         document.getElementById("status").remove();
-        for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "method"]) {
+        for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "explore", "method"]) {
           document.getElementById(id).hidden = false;
         }
       })
